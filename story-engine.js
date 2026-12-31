@@ -382,11 +382,11 @@ function buildBodyRig(actorSpec = {}) {
       lock.receiveShadow = true;
       headGroup.add(lock);
     }
-    addCurvedStoryHairLock('hair-fringe-left', [[-0.27,0.27,0.27],[-0.20,0.34,0.31],[-0.09,0.36,0.33],[0.00,0.31,0.34]], 0.056);
-    addCurvedStoryHairLock('hair-fringe-center', [[-0.10,0.32,0.33],[0.01,0.38,0.35],[0.12,0.34,0.32],[0.20,0.27,0.27]], 0.060);
-    addCurvedStoryHairLock('hair-fringe-right', [[0.10,0.30,0.32],[0.20,0.33,0.28],[0.27,0.26,0.22]], 0.052);
-    addCurvedStoryHairLock('hair-side-left', [[-0.28,0.27,0.08],[-0.31,0.18,0.06],[-0.29,0.06,0.02]], 0.048);
-    addCurvedStoryHairLock('hair-side-right', [[0.28,0.27,0.08],[0.31,0.18,0.06],[0.29,0.06,0.02]], 0.048);
+    addCurvedStoryHairLock('hair-fringe-left', [[-0.27,0.27,0.36],[-0.20,0.34,0.39],[-0.09,0.36,0.41],[0.00,0.31,0.42]], 0.056);
+    addCurvedStoryHairLock('hair-fringe-center', [[-0.10,0.32,0.40],[0.01,0.38,0.42],[0.12,0.34,0.39],[0.20,0.27,0.35]], 0.060);
+    addCurvedStoryHairLock('hair-fringe-right', [[0.10,0.30,0.39],[0.20,0.33,0.35],[0.27,0.26,0.31]], 0.052);
+    addCurvedStoryHairLock('hair-side-left', [[-0.35,0.27,0.08],[-0.37,0.18,0.06],[-0.35,0.06,0.02]], 0.048);
+    addCurvedStoryHairLock('hair-side-right', [[0.35,0.27,0.08],[0.37,0.18,0.06],[0.35,0.06,0.02]], 0.048);
   }
 
   if (accessories.hat?.enabled) {
