@@ -201,6 +201,22 @@ function buildBodyRig(actorSpec = {}) {
   torso.castShadow = true;
   body.add(torso);
 
+  // Subtle shirt placket and pocket are attached to the torso, not the root,
+  // so they remain aligned during animation and proportion changes.
+  const shirtTrimMat = makeMat('#174f91', 'matte');
+  const shirtDetailMat = makeMat('#d7e5f5', 'matte');
+  const placket = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.58, 0.018), shirtTrimMat);
+  placket.position.set(0, 1.25, 0.249);
+  placket.castShadow = true;
+  body.add(placket);
+  const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.19, 0.022), shirtTrimMat);
+  pocket.position.set(0.24, 1.34, 0.252);
+  pocket.castShadow = true;
+  body.add(pocket);
+  const pocketFlap = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.026), shirtDetailMat);
+  pocketFlap.position.set(0.24, 1.45, 0.266);
+  body.add(pocketFlap);
+
   const headGroup = new THREE.Group();
   headGroup.position.y = 2.08;
   headGroup.scale.setScalar(proportions.headScale);
@@ -222,6 +238,10 @@ function buildBodyRig(actorSpec = {}) {
   leftArm.position.y = -0.42;
   leftArm.castShadow = true;
   leftArmPivot.add(leftArm);
+  const leftSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.23, 0.42), torsoMat);
+  leftSleeve.position.set(0, -0.04, 0);
+  leftSleeve.castShadow = true;
+  leftArmPivot.add(leftSleeve);
   body.add(leftArmPivot);
 
   const rightArmPivot = new THREE.Group();
@@ -231,6 +251,10 @@ function buildBodyRig(actorSpec = {}) {
   rightArm.position.y = -0.42;
   rightArm.castShadow = true;
   rightArmPivot.add(rightArm);
+  const rightSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.23, 0.42), torsoMat);
+  rightSleeve.position.set(0, -0.04, 0);
+  rightSleeve.castShadow = true;
+  rightArmPivot.add(rightSleeve);
   body.add(rightArmPivot);
 
   const leftLegPivot = new THREE.Group();
@@ -240,7 +264,9 @@ function buildBodyRig(actorSpec = {}) {
   leftLeg.position.y = -0.31;
   const leftShoe = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.16, 0.52), leftShoeMat);
   leftShoe.position.set(0, -0.68, 0.04);
-  leftLegPivot.add(leftLeg, leftShoe);
+  const leftSole = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.055, 0.53), makeMat('#111827', 'matte'));
+  leftSole.position.set(0, -0.785, 0.045);
+  leftLegPivot.add(leftLeg, leftShoe, leftSole);
   body.add(leftLegPivot);
 
   const rightLegPivot = new THREE.Group();
@@ -250,14 +276,38 @@ function buildBodyRig(actorSpec = {}) {
   rightLeg.position.y = -0.31;
   const rightShoe = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.16, 0.52), rightShoeMat);
   rightShoe.position.set(0, -0.68, 0.04);
-  rightLegPivot.add(rightLeg, rightShoe);
+  const rightSole = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.055, 0.53), makeMat('#111827', 'matte'));
+  rightSole.position.set(0, -0.785, 0.045);
+  rightLegPivot.add(rightLeg, rightShoe, rightSole);
   body.add(rightLegPivot);
+
+  // Default short hair gives story actors a more finished silhouette.
+  // Explicit accessories.hair.enabled=false keeps the original bald style available.
+  if (accessories.hair?.enabled !== false) {
+    const hairColor = accessories.hair?.color || '#38251d';
+    const hairMat = makeMat(hairColor, 'matte', 0.9, 0.02);
+    const hairCap = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.16, 0.62), hairMat);
+    hairCap.position.set(0, 0.31, -0.005);
+    hairCap.castShadow = true;
+    headGroup.add(hairCap);
+    const fringe = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.12, 0.13), hairMat);
+    fringe.position.set(0, 0.22, 0.27);
+    fringe.castShadow = true;
+    headGroup.add(fringe);
+    for (const side of [-1, 1]) {
+      const lock = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 0.58), hairMat);
+      lock.position.set(side * 0.27, 0.17, -0.005);
+      lock.castShadow = true;
+      headGroup.add(lock);
+    }
+  }
 
   if (accessories.hat?.enabled) {
     const hatMat = makeMat(accessories.hat.color || '#ef4444', finish);
     const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.22, 16), hatMat);
-    hat.position.y = 0.36;
+    hat.position.y = 0.4;
     hat.scale.setScalar(Number(accessories.hat.scale ?? 1));
+    hat.castShadow = true;
     headGroup.add(hat);
   }
 
