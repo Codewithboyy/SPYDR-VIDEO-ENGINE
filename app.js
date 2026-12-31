@@ -305,6 +305,7 @@ for (let i = 0; i < 6; i++) {
   const width = 4.2 + (i % 2) * 1.2;
   const depth = 3.5 + (i % 2) * 0.65;
   const building = buildBuilding(width, height, depth, buildingColors[i], roofColors[i]);
+  building.userData.spydrOcclusionTarget = true;
   const side = i % 2 ? 1 : -1;
   building.position.set(side * (5.95 + depth * 0.5), 0, -8 - Math.floor(i / 2) * 14);
   building.rotation.y = side === 1 ? -Math.PI / 2 : Math.PI / 2;
@@ -471,6 +472,29 @@ for (let treeIndex = 0; treeIndex < treeSpots.length; treeIndex++) {
 }
 
 const fabricMaps=createFabricMaps();
+const occlusionRaycaster = new THREE.Raycaster();
+const occlusionTargets = town.children.filter(obj => obj.userData.spydrOcclusionTarget);
+let occlusionFrame = 0;
+function belongsTo(root, object) {
+  for (let node = object; node; node = node.parent) if (node === root) return true;
+  return false;
+}
+function updateOcclusionCulling() {
+  if (++occlusionFrame % 12 !== 0 || !occlusionTargets.length) return;
+  scene.updateMatrixWorld();
+  for (const target of occlusionTargets) {
+    const bounds = new THREE.Box3().setFromObject(target);
+    const center = bounds.getCenter(new THREE.Vector3());
+    const direction = center.sub(camera.position);
+    const distance = direction.length();
+    if (distance < 0.01) { target.visible = true; continue; }
+    occlusionRaycaster.set(camera.position, direction.normalize());
+    const hits = occlusionRaycaster.intersectObject(town, true);
+    const blocked = hits.some(hit => hit.distance < distance - 0.45 && !belongsTo(target, hit.object));
+    target.visible = !blocked;
+  }
+}
+
 function mat(color){return new THREE.MeshStandardMaterial({color,roughness:.82});}
 function fabricMat(color,roughness=.72){return new THREE.MeshStandardMaterial({color,roughness,metalness:.02,normalMap:fabricMaps.normalMap,normalScale:new THREE.Vector2(.22,.22),roughnessMap:fabricMaps.roughnessMap,aoMap:fabricMaps.aoMap,aoMapIntensity:.42});}
 function skinMat(color){return new THREE.MeshPhysicalMaterial({color,roughness:.48,metalness:0,sheen:.16,sheenColor:new THREE.Color('#ffd7bd'),sheenRoughness:.72,clearcoat:.06,clearcoatRoughness:.56});}
@@ -918,7 +942,7 @@ function applyAnimation(t) {
     pz
   );
   character.rotation.y = heading;
-  torso.rotation.x=running?.14:(currentAnimation==='jump'?-.08:Math.sin(t*1.7)*.012);
+  torso.rotation.x = running ? 0.14 : (currentAnimation === 'jump' ? -0.08 : Math.sin(t * 1.7) * 0.012);
   torso.rotation.z=moving?Math.sin(phase)*.018:Math.sin(t*1.25)*.012;
 
   const strideAmp = running ? 0.92 : 0.58;
@@ -1134,6 +1158,7 @@ function animate(now) {
   }
   physics.step(dt);
   window.__SPYDR_STORY_CAMERA_ACTIVE__ = false; controls.enabled = true; controls.update();
+  updateOcclusionCulling();
   renderer.render(scene, camera);
 }
 requestAnimationFrame(animate);
