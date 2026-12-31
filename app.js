@@ -440,7 +440,8 @@ for (let treeIndex = 0; treeIndex < treeSpots.length; treeIndex++) {
 function mat(color) { return new THREE.MeshStandardMaterial({ color, roughness: 0.82 }); }
 const materials = {
   yellow: mat('#f4c83f'), blue: mat('#2878d0'), green: mat('#39a852'),
-  shoe: mat('#202633'),
+  shoe: mat('#202633'), hair: mat('#38251d'), trim: mat('#174f91'),
+  sole: mat('#111827'), detail: mat('#d7e5f5'),
 };
 
 // A drawn canvas face (eyebrows + rounded eyes + a curved smile) reads much
@@ -494,10 +495,23 @@ const torso = new THREE.Group();
 torso.position.y = 1.35;
 character.add(torso);
 block(torso, 'torso', [0.92, 0.85, 0.48], materials.blue, [0, 0, 0]);
+// Small readable clothing details sit just above the shirt surface.
+block(torso, 'shirt-placket', [0.055, 0.48, 0.018], materials.trim, [0, -0.015, 0.249]);
+block(torso, 'shirt-pocket', [0.19, 0.2, 0.025], materials.trim, [0.25, -0.17, 0.25]);
+block(torso, 'shirt-pocket-flap', [0.2, 0.045, 0.03], materials.detail, [0.25, -0.07, 0.266]);
 const head = new THREE.Group();
 head.position.y = 0.78;
 torso.add(head);
 block(head, 'head', [0.78, 0.72, 0.72], materials.yellow, [0, 0.28, 0]);
+
+// Short layered hair: a cap, a front fringe, and side locks remain attached
+// to the animated head pivot so the hairstyle follows every head movement.
+block(head, 'hair-cap', [0.82, 0.2, 0.76], materials.hair, [0, 0.67, -0.015]);
+block(head, 'hair-fringe', [0.64, 0.15, 0.16], materials.hair, [0, 0.55, 0.31]);
+for (const side of [-1, 1]) {
+  block(head, 'hair-side', [0.13, 0.32, 0.69], materials.hair, [side * 0.345, 0.43, -0.015]);
+}
+
 const faceMat = new THREE.MeshBasicMaterial({ map: faceTexOpen, transparent: true });
 const face = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.58), faceMat);
 face.position.set(0, 0.3, 0.362);
@@ -509,6 +523,9 @@ for (const side of [-1, 1]) {
   pivot.position.set(side * 0.57, 0.28, 0);
   torso.add(pivot);
   block(pivot, 'arm', [0.25, 0.78, 0.28], materials.yellow, [0, -0.32, 0]);
+  // Matching shirt sleeves and a narrow cuff create a clean shoulder transition.
+  block(pivot, 'shirt-sleeve', [0.275, 0.25, 0.305], materials.blue, [0, -0.075, 0]);
+  block(pivot, 'sleeve-cuff', [0.28, 0.055, 0.31], materials.trim, [0, -0.205, 0]);
   arms.push({ pivot, side });
 }
 const legs = [];
@@ -517,7 +534,9 @@ for (const side of [-1, 1]) {
   pivot.position.set(side * 0.24, 0.925, 0);
   character.add(pivot);
   block(pivot, 'leg', [0.31, 0.925, 0.34], materials.green, [0, -0.4625, 0]);
+  block(pivot, 'pant-seam', [0.018, 0.72, 0.012], materials.trim, [side * -0.075, -0.46, 0.174]);
   block(pivot, 'shoe', [0.33, 0.18, 0.4], materials.shoe, [0, -0.935, 0.03]);
+  block(pivot, 'shoe-sole', [0.34, 0.055, 0.41], materials.sole, [0, -1.027, 0.035]);
   legs.push({ pivot, side });
 }
 const shadow = new THREE.Mesh(
