@@ -525,8 +525,18 @@ block(head, 'head', [0.78, 0.72, 0.72], materials.yellow, [0, 0.28, 0]);
 
 // Short layered hair: a cap, a front fringe, and side locks remain attached
 // to the animated head pivot so the hairstyle follows every head movement.
-block(head, 'hair-cap', [0.82, 0.2, 0.76], materials.hair, [0, 0.67, -0.015]);
-block(head, 'hair-fringe', [0.64, 0.15, 0.16], materials.hair, [0, 0.55, 0.31]);
+const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.43, 20, 14), materials.hair);
+hairCap.name = 'hair-cap';
+hairCap.scale.set(1, 0.5, 0.9);
+hairCap.position.set(0, 0.66, -0.015);
+hairCap.castShadow = true;
+head.add(hairCap);
+const hairFringe = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), materials.hair);
+hairFringe.name = 'hair-fringe';
+hairFringe.scale.set(1.65, 0.62, 0.55);
+hairFringe.position.set(0, 0.54, 0.29);
+hairFringe.castShadow = true;
+head.add(hairFringe);
 for (const side of [-1, 1]) {
   block(head, 'hair-side', [0.13, 0.32, 0.69], materials.hair, [side * 0.345, 0.43, -0.015]);
 }
