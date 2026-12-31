@@ -25,7 +25,7 @@ const baseExportTarget = new THREE.Vector3(0, 1.28, 0);
 exportCamera.position.copy(baseExportPos);
 exportCamera.lookAt(baseExportTarget);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -36,7 +36,7 @@ viewport.appendChild(renderer.domElement);
 
 let exportW = 720;
 let exportH = 1280;
-const exportRenderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+const exportRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
 exportRenderer.setPixelRatio(1);
 exportRenderer.setSize(exportW, exportH, false);
 exportRenderer.shadowMap.enabled = true;
@@ -448,34 +448,53 @@ const materials = {
 // better up close than three flat painted boxes, and lets blinking swap a
 // whole expression instead of squashing a box.
 function drawFaceCanvas(blinking) {
-  const size = 256;
+  const size = 512;
   const canvas = document.createElement('canvas');
   canvas.width = size; canvas.height = size;
   const c = canvas.getContext('2d');
   c.clearRect(0, 0, size, size);
+  c.save();
+  c.scale(2, 2);
   c.strokeStyle = '#182235'; c.fillStyle = '#182235'; c.lineCap = 'round';
 
-  c.lineWidth = 7;
-  c.beginPath(); c.moveTo(70, 94); c.lineTo(108, 86); c.stroke();
-  c.beginPath(); c.moveTo(148, 86); c.lineTo(186, 94); c.stroke();
+  c.lineWidth = 8;
+  c.beginPath(); c.moveTo(68, 91); c.quadraticCurveTo(88, 78, 109, 89); c.stroke();
+  c.beginPath(); c.moveTo(147, 89); c.quadraticCurveTo(168, 78, 188, 91); c.stroke();
 
   if (blinking) {
     c.lineWidth = 6;
     c.beginPath(); c.moveTo(70, 120); c.lineTo(104, 120); c.stroke();
     c.beginPath(); c.moveTo(152, 120); c.lineTo(186, 120); c.stroke();
   } else {
-    c.beginPath(); c.ellipse(87, 120, 15, 19, 0, 0, Math.PI * 2); c.fill();
-    c.beginPath(); c.ellipse(169, 120, 15, 19, 0, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#ffffff';
-    c.beginPath(); c.ellipse(92, 112, 4.5, 5.5, 0, 0, Math.PI * 2); c.fill();
-    c.beginPath(); c.ellipse(174, 112, 4.5, 5.5, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(87, 120, 16, 20, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(169, 120, 16, 20, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#263449';
+    c.beginPath(); c.ellipse(89, 121, 10, 14, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(171, 121, 10, 14, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#0b1220';
+    c.beginPath(); c.ellipse(90, 122, 6, 10, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(172, 122, 6, 10, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#ffffff';
+    c.beginPath(); c.arc(94, 113, 4.5, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(176, 113, 4.5, 0, Math.PI * 2); c.fill();
   }
 
-  c.strokeStyle = '#713d2d'; c.lineWidth = 9;
-  c.beginPath(); c.arc(128, 148, 46, 0.16 * Math.PI, 0.84 * Math.PI); c.stroke();
+  c.fillStyle = 'rgba(225, 105, 100, 0.16)';
+  c.beginPath(); c.ellipse(48, 158, 13, 6, 0, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.ellipse(208, 158, 13, 6, 0, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = 'rgba(112, 67, 47, 0.72)'; c.lineWidth = 4;
+  c.beginPath(); c.moveTo(128, 130); c.quadraticCurveTo(121, 143, 130, 146); c.stroke();
+  c.strokeStyle = '#713d2d'; c.lineWidth = 8;
+  c.beginPath(); c.arc(128, 150, 43, 0.16 * Math.PI, 0.84 * Math.PI); c.stroke();
+  c.restore();
 
   const tex = new THREE.CanvasTexture(canvas);
   if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
   return tex;
 }
 const faceTexOpen = drawFaceCanvas(false);
@@ -506,13 +525,23 @@ block(head, 'head', [0.78, 0.72, 0.72], materials.yellow, [0, 0.28, 0]);
 
 // Short layered hair: a cap, a front fringe, and side locks remain attached
 // to the animated head pivot so the hairstyle follows every head movement.
-block(head, 'hair-cap', [0.82, 0.2, 0.76], materials.hair, [0, 0.67, -0.015]);
-block(head, 'hair-fringe', [0.64, 0.15, 0.16], materials.hair, [0, 0.55, 0.31]);
+const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.43, 20, 14), materials.hair);
+hairCap.name = 'hair-cap';
+hairCap.scale.set(1, 0.5, 0.9);
+hairCap.position.set(0, 0.66, -0.015);
+hairCap.castShadow = true;
+head.add(hairCap);
+const hairFringe = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), materials.hair);
+hairFringe.name = 'hair-fringe';
+hairFringe.scale.set(1.65, 0.62, 0.55);
+hairFringe.position.set(0, 0.54, 0.29);
+hairFringe.castShadow = true;
+head.add(hairFringe);
 for (const side of [-1, 1]) {
   block(head, 'hair-side', [0.13, 0.32, 0.69], materials.hair, [side * 0.345, 0.43, -0.015]);
 }
 
-const faceMat = new THREE.MeshBasicMaterial({ map: faceTexOpen, transparent: true, alphaTest: 0.02, depthWrite: false });
+const faceMat = new THREE.MeshBasicMaterial({ map: faceTexOpen, transparent: true, alphaTest: 0.02, depthWrite: false, toneMapped: false });
 const face = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.58), faceMat);
 face.position.set(0, 0.3, 0.362);
 head.add(face);

@@ -74,11 +74,13 @@ function updateWeather(weather, dt) {
 
 function createFaceTexture(expression = 'smile') {
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
+  canvas.width = 512;
+  canvas.height = 512;
   const ctx = canvas.getContext('2d');
 
-  ctx.clearRect(0, 0, 256, 256);
+  ctx.clearRect(0, 0, 512, 512);
+  ctx.save();
+  ctx.scale(2, 2);
 
   let mode = String(expression || 'smile').toLowerCase();
   if (mode === 'happy') mode = 'smile';
@@ -91,16 +93,32 @@ function createFaceTexture(expression = 'smile') {
     return tex;
   }
 
-  ctx.strokeStyle = '#0f172a';
-  ctx.fillStyle = '#0f172a';
-  ctx.lineWidth = 10;
+  ctx.strokeStyle = '#263449';
+  ctx.fillStyle = '#263449';
+  ctx.lineWidth = 8;
   ctx.lineCap = 'round';
 
   const eyeRadius = mode === 'shocked' ? 19 : 15;
 
+  ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.arc(86, 106, eyeRadius, 0, Math.PI * 2);
-  ctx.arc(170, 106, eyeRadius, 0, Math.PI * 2);
+  ctx.ellipse(86, 106, eyeRadius + 2, eyeRadius + 5, 0, 0, Math.PI * 2);
+  ctx.ellipse(170, 106, eyeRadius + 2, eyeRadius + 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#263449';
+  ctx.beginPath();
+  ctx.arc(88, 107, eyeRadius * 0.68, 0, Math.PI * 2);
+  ctx.arc(172, 107, eyeRadius * 0.68, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(89, 108, eyeRadius * 0.42, 0, Math.PI * 2);
+  ctx.arc(173, 108, eyeRadius * 0.42, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(94, 99, 4.5, 0, Math.PI * 2);
+  ctx.arc(178, 99, 4.5, 0, Math.PI * 2);
   ctx.fill();
 
   if (mode === 'angry') {
@@ -133,8 +151,17 @@ function createFaceTexture(expression = 'smile') {
     ctx.stroke();
   }
 
+  ctx.fillStyle = 'rgba(225, 105, 100, 0.16)';
+  ctx.beginPath(); ctx.ellipse(42, 160, 13, 6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(214, 160, 13, 6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(112, 67, 47, 0.72)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(128, 130); ctx.quadraticCurveTo(121, 143, 130, 146); ctx.stroke();
+  ctx.restore();
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
   return tex;
 }
 function makeMat(colorHex, finish, fallbackRough = 0.6, fallbackMetal = 0.05) {
@@ -224,7 +251,7 @@ function buildBodyRig(actorSpec = {}) {
   headGroup.add(head);
 
   const faceTex = createFaceTexture(face);
-  const faceMat = new THREE.MeshBasicMaterial({ map: faceTex, transparent: true, alphaTest: 0.02, depthWrite: false });
+  const faceMat = new THREE.MeshBasicMaterial({ map: faceTex, transparent: true, alphaTest: 0.02, depthWrite: false, toneMapped: false });
   const facePlane = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.52), faceMat);
   facePlane.position.set(0, 0, 0.295);
   headGroup.add(facePlane);
@@ -285,12 +312,14 @@ function buildBodyRig(actorSpec = {}) {
   if (accessories.hair?.enabled !== false) {
     const hairColor = accessories.hair?.color || '#38251d';
     const hairMat = makeMat(hairColor, 'matte', 0.9, 0.02);
-    const hairCap = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.16, 0.62), hairMat);
-    hairCap.position.set(0, 0.31, -0.005);
+    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 12), hairMat);
+    hairCap.scale.set(1.0, 0.58, 1.0);
+    hairCap.position.set(0, 0.29, -0.005);
     hairCap.castShadow = true;
     headGroup.add(hairCap);
-    const fringe = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.12, 0.13), hairMat);
-    fringe.position.set(0, 0.22, 0.27);
+    const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), hairMat);
+    fringe.scale.set(1.55, 0.62, 0.52);
+    fringe.position.set(0, 0.2, 0.265);
     fringe.castShadow = true;
     headGroup.add(fringe);
     for (const side of [-1, 1]) {
