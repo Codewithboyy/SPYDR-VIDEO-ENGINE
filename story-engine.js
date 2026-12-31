@@ -367,24 +367,26 @@ function buildBodyRig(actorSpec = {}) {
   if (accessories.hair?.enabled !== false) {
     const hairColor = accessories.hair?.color || '#38251d';
     const hairMat = makeMat(hairColor, 'matte', 0.9, 0.02);
-    // Curved cylindrical hair locks: a short tapered crown and swept strands.
-    const hairCap = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.34, 0.18, 12, 1, false), hairMat);
-    hairCap.position.set(0, 0.27, -0.005);
+    // Raised crown and swept tube locks; all strands clear the head surface.
+    const hairCap = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.34, 0.22, 16, 1, false), hairMat);
+    hairCap.position.set(0, 0.37, -0.005);
     hairCap.castShadow = true;
+    hairCap.receiveShadow = true;
     headGroup.add(hairCap);
 
     function addCurvedStoryHairLock(name, points, radius) {
-      const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
-      const lock = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, radius, 7, false), hairMat);
+      const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)), false, 'catmullrom', 0.35);
+      const lock = new THREE.Mesh(new THREE.TubeGeometry(curve, 14, radius, 8, false), hairMat);
       lock.name = name;
       lock.castShadow = true;
+      lock.receiveShadow = true;
       headGroup.add(lock);
     }
-    addCurvedStoryHairLock('hair-fringe-left', [[-0.24,0.19,0.18],[-0.20,0.24,0.25],[-0.09,0.25,0.28],[-0.03,0.21,0.29]], 0.058);
-    addCurvedStoryHairLock('hair-fringe-center', [[-0.08,0.22,0.26],[0.01,0.27,0.29],[0.11,0.25,0.27],[0.16,0.20,0.23]], 0.061);
-    addCurvedStoryHairLock('hair-fringe-right', [[0.12,0.21,0.24],[0.22,0.23,0.20],[0.25,0.18,0.15]], 0.052);
-    addCurvedStoryHairLock('hair-side-left', [[-0.25,0.19,0.08],[-0.29,0.11,0.06],[-0.27,0.02,0.01]], 0.05);
-    addCurvedStoryHairLock('hair-side-right', [[0.25,0.19,0.08],[0.29,0.11,0.06],[0.27,0.02,0.01]], 0.05);
+    addCurvedStoryHairLock('hair-fringe-left', [[-0.27,0.27,0.27],[-0.20,0.34,0.31],[-0.09,0.36,0.33],[0.00,0.31,0.34]], 0.056);
+    addCurvedStoryHairLock('hair-fringe-center', [[-0.10,0.32,0.33],[0.01,0.38,0.35],[0.12,0.34,0.32],[0.20,0.27,0.27]], 0.060);
+    addCurvedStoryHairLock('hair-fringe-right', [[0.10,0.30,0.32],[0.20,0.33,0.28],[0.27,0.26,0.22]], 0.052);
+    addCurvedStoryHairLock('hair-side-left', [[-0.28,0.27,0.08],[-0.31,0.18,0.06],[-0.29,0.06,0.02]], 0.048);
+    addCurvedStoryHairLock('hair-side-right', [[0.28,0.27,0.08],[0.31,0.18,0.06],[0.29,0.06,0.02]], 0.048);
   }
 
   if (accessories.hat?.enabled) {
