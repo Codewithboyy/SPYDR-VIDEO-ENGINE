@@ -78,8 +78,7 @@ function createFaceTexture(expression = 'smile') {
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
 
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, 256, 256);
+  ctx.clearRect(0, 0, 256, 256);
 
   let mode = String(expression || 'smile').toLowerCase();
   if (mode === 'happy') mode = 'smile';
@@ -225,7 +224,7 @@ function buildBodyRig(actorSpec = {}) {
   headGroup.add(head);
 
   const faceTex = createFaceTexture(face);
-  const faceMat = new THREE.MeshBasicMaterial({ map: faceTex, transparent: true });
+  const faceMat = new THREE.MeshBasicMaterial({ map: faceTex, transparent: true, alphaTest: 0.02, depthWrite: false });
   const facePlane = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.52), faceMat);
   facePlane.position.set(0, 0, 0.295);
   headGroup.add(facePlane);
