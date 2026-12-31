@@ -513,7 +513,12 @@ function block(parent, name, size, material, pos) {
 const torso = new THREE.Group();
 torso.position.y = 1.35;
 character.add(torso);
-block(torso, 'torso', [0.92, 0.85, 0.48], materials.blue, [0, 0, 0]);
+const torsoMesh = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), materials.blue);
+torsoMesh.name = 'torso';
+torsoMesh.scale.set(0.98, 0.9, 0.58);
+torsoMesh.castShadow = true;
+torsoMesh.receiveShadow = true;
+torso.add(torsoMesh);
 // Small readable clothing details sit just above the shirt surface.
 block(torso, 'shirt-placket', [0.055, 0.48, 0.018], materials.trim, [0, -0.015, 0.249]);
 block(torso, 'shirt-pocket', [0.19, 0.2, 0.025], materials.trim, [0.25, -0.17, 0.25]);
@@ -521,7 +526,13 @@ block(torso, 'shirt-pocket-flap', [0.2, 0.045, 0.03], materials.detail, [0.25, -
 const head = new THREE.Group();
 head.position.y = 0.78;
 torso.add(head);
-block(head, 'head', [0.78, 0.72, 0.72], materials.yellow, [0, 0.28, 0]);
+const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), materials.yellow);
+headMesh.name = 'head';
+headMesh.scale.set(0.78, 0.72, 0.72);
+headMesh.position.set(0, 0.28, 0);
+headMesh.castShadow = true;
+headMesh.receiveShadow = true;
+head.add(headMesh);
 
 // Short layered hair: a cap, a front fringe, and side locks remain attached
 // to the animated head pivot so the hairstyle follows every head movement.
@@ -538,7 +549,12 @@ hairFringe.position.set(0, 0.54, 0.29);
 hairFringe.castShadow = true;
 head.add(hairFringe);
 for (const side of [-1, 1]) {
-  block(head, 'hair-side', [0.13, 0.32, 0.69], materials.hair, [side * 0.345, 0.43, -0.015]);
+  const sideLock = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), materials.hair);
+  sideLock.name = 'hair-side';
+  sideLock.scale.set(0.13, 0.2, 0.32);
+  sideLock.position.set(side * 0.345, 0.43, -0.015);
+  sideLock.castShadow = true;
+  head.add(sideLock);
 }
 
 const faceMat = new THREE.MeshBasicMaterial({ map: faceTexOpen, transparent: true, alphaTest: 0.02, depthWrite: false, toneMapped: false });
@@ -547,25 +563,72 @@ face.position.set(0, 0.3, 0.362);
 head.add(face);
 
 const arms = [];
+const armGeometry = new THREE.CapsuleGeometry(0.135, 0.48, 5, 12);
+const sleeveGeometry = new THREE.SphereGeometry(0.5, 16, 12);
+const handGeometry = new THREE.SphereGeometry(0.5, 16, 12);
 for (const side of [-1, 1]) {
   const pivot = new THREE.Group();
-  pivot.position.set(side * 0.57, 0.28, 0);
+  pivot.position.set(side * 0.53, 0.28, 0);
   torso.add(pivot);
-  block(pivot, 'arm', [0.25, 0.78, 0.28], materials.yellow, [0, -0.32, 0]);
-  // Matching shirt sleeves and a narrow cuff create a clean shoulder transition.
-  block(pivot, 'shirt-sleeve', [0.275, 0.25, 0.305], materials.blue, [0, -0.075, 0]);
-  block(pivot, 'sleeve-cuff', [0.28, 0.055, 0.31], materials.trim, [0, -0.205, 0]);
+
+  const arm = new THREE.Mesh(armGeometry, materials.yellow);
+  arm.name = 'arm';
+  arm.position.y = -0.37;
+  arm.castShadow = true;
+  arm.receiveShadow = true;
+  pivot.add(arm);
+
+  const sleeve = new THREE.Mesh(sleeveGeometry, materials.blue);
+  sleeve.name = 'shirt-sleeve';
+  sleeve.scale.set(0.16, 0.15, 0.16);
+  sleeve.position.set(0, -0.075, 0);
+  sleeve.castShadow = true;
+  pivot.add(sleeve);
+
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.045, 14), materials.trim);
+  cuff.name = 'sleeve-cuff';
+  cuff.position.y = -0.245;
+  cuff.castShadow = true;
+  pivot.add(cuff);
+
+  const hand = new THREE.Mesh(handGeometry, materials.yellow);
+  hand.name = 'hand';
+  hand.scale.set(0.14, 0.14, 0.14);
+  hand.position.set(0, -0.755, 0);
+  hand.castShadow = true;
+  pivot.add(hand);
   arms.push({ pivot, side });
 }
 const legs = [];
+const legGeometry = new THREE.CapsuleGeometry(0.16, 0.5, 5, 12);
+const shoeGeometry = new THREE.SphereGeometry(0.5, 18, 12);
 for (const side of [-1, 1]) {
   const pivot = new THREE.Group();
   pivot.position.set(side * 0.24, 0.925, 0);
   character.add(pivot);
-  block(pivot, 'leg', [0.31, 0.925, 0.34], materials.green, [0, -0.4625, 0]);
-  block(pivot, 'pant-seam', [0.018, 0.72, 0.012], materials.trim, [side * -0.075, -0.46, 0.174]);
-  block(pivot, 'shoe', [0.33, 0.18, 0.4], materials.shoe, [0, -0.935, 0.03]);
-  block(pivot, 'shoe-sole', [0.34, 0.055, 0.41], materials.sole, [0, -1.027, 0.035]);
+
+  const leg = new THREE.Mesh(legGeometry, materials.green);
+  leg.name = 'leg';
+  leg.position.y = -0.41;
+  leg.castShadow = true;
+  leg.receiveShadow = true;
+  pivot.add(leg);
+
+  block(pivot, 'pant-seam', [0.018, 0.62, 0.012], materials.trim, [side * -0.065, -0.41, 0.151]);
+
+  const shoe = new THREE.Mesh(shoeGeometry, materials.shoe);
+  shoe.name = 'shoe';
+  shoe.scale.set(0.18, 0.1, 0.23);
+  shoe.position.set(0, -0.88, 0.055);
+  shoe.castShadow = true;
+  pivot.add(shoe);
+
+  const sole = new THREE.Mesh(shoeGeometry, materials.sole);
+  sole.name = 'shoe-sole';
+  sole.scale.set(0.185, 0.035, 0.235);
+  sole.position.set(0, -0.965, 0.055);
+  sole.castShadow = true;
+  pivot.add(sole);
   legs.push({ pivot, side });
 }
 const shadow = new THREE.Mesh(
