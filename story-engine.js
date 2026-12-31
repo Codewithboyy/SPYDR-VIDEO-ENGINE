@@ -247,7 +247,7 @@ function buildBodyRig(actorSpec = {}) {
   body.add(pocketFlap);
 
   const zipper=new THREE.Mesh(roundedBox(.025,.58,.02,.009),makeMat('#d7e5f5','matte'));zipper.position.set(0,1.25,.272);body.add(zipper);
-  const jacketPocket=new THREE.Mesh(roundedBox(.2,.17,.025,.025),makeFabricMat('#174f91','matte'));jacketPocket.position.set(.25,1.3,.278);body.add(jacketPocket);
+  const jacketPocket=new THREE.Mesh(roundedBox(.2,.17,.025,.009),makeFabricMat('#174f91','matte'));jacketPocket.position.set(.25,1.3,.278);body.add(jacketPocket);
   const jacketFlap=new THREE.Mesh(roundedBox(.21,.045,.03,.012),makeMat('#d7e5f5','matte'));jacketFlap.position.set(.25,1.41,.294);body.add(jacketFlap);
   const jacketHem=new THREE.Mesh(roundedBox(.86,.09,.055,.025),makeFabricMat('#174f91','matte'));jacketHem.position.set(0,.79,.02);body.add(jacketHem);
   const headGroup = new THREE.Group();
@@ -261,7 +261,7 @@ function buildBodyRig(actorSpec = {}) {
   const faceTex = createFaceTexture(face);
   const faceMat = new THREE.MeshBasicMaterial({ map: faceTex, transparent: true, alphaTest: 0.02, depthWrite: false, toneMapped: false });
   const facePlane = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.52), faceMat);
-  facePlane.position.set(0, 0, 0.295);
+  facePlane.position.set(0, 0, 0.335);
   headGroup.add(facePlane);
   body.add(headGroup);
 
