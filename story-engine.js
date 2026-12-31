@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from './node_modules/three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 function parseColor(val, fallback = 0xffffff) {
   if (!val) return new THREE.Color(fallback);
@@ -168,7 +167,7 @@ function createFaceTexture(expression = 'smile') {
 
 function createStoryFabricMaps(){const n=64,h=new Float32Array(n*n),normal=new Uint8Array(n*n*4),rough=new Uint8Array(n*n*4),ao=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x,v=Math.sin(x*1.91)*.34+Math.cos(y*2.17)*.28+Math.sin((x+y)*.73)*.22;h[i]=v;const p=i*4,r=176+v*36,a=228+v*14;rough[p]=rough[p+1]=rough[p+2]=r;rough[p+3]=255;ao[p]=ao[p+1]=ao[p+2]=a;ao[p+3]=255;}for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x,dx=h[y*n+(x+1)%n]-h[y*n+(x+n-1)%n],dy=h[((y+1)%n)*n+x]-h[((y+n-1)%n)*n+x];let nx=-dx*1.5,ny=-dy*1.5;const inv=1/Math.sqrt(nx*nx+ny*ny+1);nx*=inv;ny*=inv;const p=i*4;normal[p]=(nx*.5+.5)*255;normal[p+1]=(ny*.5+.5)*255;normal[p+2]=(inv*.5+.5)*255;normal[p+3]=255;}const make=data=>{const t=new THREE.DataTexture(data,n,n,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;};return{normalMap:make(normal),roughnessMap:make(rough),aoMap:make(ao)};}
 const storyFabricMaps=createStoryFabricMaps();
-function roundedBox(w,h,d,r=.07){const g=new RoundedBoxGeometry(w,h,d,4,r);if(g.attributes.uv&&!g.attributes.uv2)g.setAttribute('uv2',g.attributes.uv.clone());return g;}
+function roundedBox(w,h,d,r=.07){const g=new THREE.BoxGeometry(w,h,d);if(g.attributes.uv&&!g.attributes.uv2)g.setAttribute('uv2',g.attributes.uv.clone());return g;}
 function makeFabricMat(color,finish='matte'){const p=finishToPbr(finish,.68,.02);return new THREE.MeshStandardMaterial({color:parseColor(color,0xffffff),roughness:p.roughness,metalness:p.metalness,normalMap:storyFabricMaps.normalMap,normalScale:new THREE.Vector2(.2,.2),roughnessMap:storyFabricMaps.roughnessMap,aoMap:storyFabricMaps.aoMap,aoMapIntensity:.4});}
 
 function makeMat(colorHex, finish, fallbackRough = 0.6, fallbackMetal = 0.05) {
@@ -344,19 +343,16 @@ function buildBodyRig(actorSpec = {}) {
   if (accessories.hair?.enabled !== false) {
     const hairColor = accessories.hair?.color || '#38251d';
     const hairMat = makeMat(hairColor, 'matte', 0.9, 0.02);
-    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 12), hairMat);
-    hairCap.scale.set(1.0, 0.58, 1.0);
+    const hairCap = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.24, 0.62), hairMat);
     hairCap.position.set(0, 0.29, -0.005);
     hairCap.castShadow = true;
     headGroup.add(hairCap);
-    const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), hairMat);
-    fringe.scale.set(1.55, 0.62, 0.52);
+    const fringe = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.16, 0.14), hairMat);
     fringe.position.set(0, 0.2, 0.265);
     fringe.castShadow = true;
     headGroup.add(fringe);
     for (const side of [-1, 1]) {
-      const lock = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), hairMat);
-      lock.scale.set(0.1, 0.16, 0.29);
+      const lock = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.27, 0.3), hairMat);
       lock.position.set(side * 0.27, 0.17, -0.005);
       lock.castShadow = true;
       headGroup.add(lock);
