@@ -167,47 +167,101 @@ const doorMat = new THREE.MeshStandardMaterial({ color: '#3f2d20', roughness: 0.
 
 function buildBuilding(width, height, depth, wallColor, roofColor) {
   const group = new THREE.Group();
-  const wall = new THREE.Mesh(
-    new THREE.BoxGeometry(width, height, depth),
-    new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.88, metalness: 0.03 })
-  );
+  const wallMat = new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.88, metalness: 0.03 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: '#e7d8bd', roughness: 0.78 });
+  const darkTrimMat = new THREE.MeshStandardMaterial({ color: '#59483d', roughness: 0.82 });
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), wallMat);
   wall.position.y = height / 2;
   wall.castShadow = true; wall.receiveShadow = true;
   group.add(wall);
 
-  const roof = new THREE.Mesh(
-    new THREE.BoxGeometry(width + 0.18, 0.18, depth + 0.18),
-    new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.8 })
-  );
+  // A stepped foundation and layered roof give each block a stronger silhouette.
+  const foundation = new THREE.Mesh(new THREE.BoxGeometry(width + 0.12, 0.16, depth + 0.12), darkTrimMat);
+  foundation.position.y = 0.08;
+  foundation.castShadow = true; foundation.receiveShadow = true;
+  group.add(foundation);
+
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(width + 0.22, 0.18, depth + 0.22),
+    new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.8 }));
   roof.position.y = height + 0.09;
-  roof.castShadow = true;
+  roof.castShadow = true; roof.receiveShadow = true;
   group.add(roof);
+  const roofLip = new THREE.Mesh(new THREE.BoxGeometry(width + 0.3, 0.07, depth + 0.3), darkTrimMat);
+  roofLip.position.y = height + 0.205;
+  roofLip.castShadow = true;
+  group.add(roofLip);
 
   const cols = Math.max(1, Math.round(width / 0.55));
-  const rows = Math.max(1, Math.round((height - 0.6) / 0.55));
-  const winW = 0.26, winH = 0.3;
+  const rows = Math.max(1, Math.round((height - 0.75) / 0.62));
+  const winW = 0.3, winH = 0.36;
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: '#b9d8e8', emissive: '#526d7a', emissiveIntensity: 0.16,
+    roughness: 0.24, metalness: 0.12
+  });
+  function addWindow(x, y, z, rotationY = 0) {
+    const frame = new THREE.Group();
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), glassMat);
+    glass.position.z = 0.012;
+    frame.add(glass);
+    const barH = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.1, 0.045, 0.045), trimMat);
+    const barV = new THREE.Mesh(new THREE.BoxGeometry(0.045, winH + 0.08, 0.045), trimMat);
+    const top = barH.clone(), bottom = barH.clone();
+    top.position.y = winH / 2 + 0.025;
+    bottom.position.y = -winH / 2 - 0.025;
+    const left = barV.clone(), right = barV.clone();
+    left.position.x = -winW / 2 - 0.025;
+    right.position.x = winW / 2 + 0.025;
+    frame.add(top, bottom, left, right);
+    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.025, winH, 0.035), trimMat);
+    frame.add(mullion);
+    frame.position.set(x, y, z);
+    frame.rotation.y = rotationY;
+    frame.traverse(obj => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
+    group.add(frame);
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.16, 0.055, 0.11), darkTrimMat);
+    sill.position.set(x, y - winH / 2 - 0.07, z + (rotationY === Math.PI ? -0.035 : 0.035));
+    if (Math.abs(rotationY) === Math.PI / 2) {
+      sill.geometry.dispose();
+      sill.geometry = new THREE.BoxGeometry(0.11, 0.055, winW + 0.16);
+      sill.position.set(x + (rotationY > 0 ? -0.035 : 0.035), y - winH / 2 - 0.07, z);
+    }
+    group.add(sill);
+  }
+
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const wx = (c - (cols - 1) / 2) * (width / cols);
-      const wy = 0.65 + r * 0.55;
-      if (wy > height - 0.3) continue;
-      const win = new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), windowMat);
-      win.position.set(wx, wy, depth / 2 + 0.01);
-      group.add(win);
-      const winBack = win.clone();
-      winBack.position.z = -depth / 2 - 0.01;
-      winBack.rotation.y = Math.PI;
-      group.add(winBack);
+      const wy = 0.72 + r * 0.62;
+      if (wy > height - 0.38) continue;
+      addWindow(wx, wy, depth / 2 + 0.025, 0);
+      addWindow(wx, wy, -depth / 2 - 0.025, Math.PI);
     }
   }
 
-  const door = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.62, 0.05), doorMat);
-  door.position.set(0, 0.31, depth / 2 + 0.03);
+  // Side-facing windows make the buildings read correctly after rotation in the town.
+  for (const side of [-1, 1]) {
+    const sideRows = Math.max(1, Math.floor((height - 0.8) / 0.72));
+    for (let r = 0; r < sideRows; r++) {
+      addWindow(side * (width / 2 + 0.025), 0.76 + r * 0.66, 0, side > 0 ? Math.PI / 2 : -Math.PI / 2);
+    }
+  }
+
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.68, 0.07), doorMat);
+  door.position.set(0, 0.34, depth / 2 + 0.045);
+  door.castShadow = true;
   group.add(door);
+  const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.78, 0.075), trimMat);
+  doorFrame.position.set(0, 0.39, depth / 2 + 0.012);
+  doorFrame.material = trimMat;
+  group.add(doorFrame);
+  doorFrame.renderOrder = 1;
+  const handle = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6),
+    new THREE.MeshStandardMaterial({ color: '#d6ad55', metalness: 0.65, roughness: 0.28 }));
+  handle.position.set(0.13, 0.34, depth / 2 + 0.09);
+  group.add(handle);
 
   return group;
 }
-
 for (let i = 0; i < 6; i++) {
   const height = 2.2 + (i % 3) * 1.1;
   const width = 1.5 + (i % 2) * 0.3;
@@ -326,17 +380,55 @@ function buildNaturalDetails() {
 
 buildNaturalDetails();
 
-const trunkMat = new THREE.MeshStandardMaterial({ color: '#6e472b', roughness: 0.95 });
-const leafMat = new THREE.MeshStandardMaterial({ color: '#2f8f4e', roughness: 0.85 });
-const leafMat2 = new THREE.MeshStandardMaterial({ color: '#3fae5f', roughness: 0.85 });
-const treeSpots = [[-2.4, -1.8, 1], [2.4, -1.8, 0.85], [-4.6, -7.2, 1.15], [4.6, -5.4, 0.95], [-4.4, -2.6, 0.8]];
-for (const [x, z, scale] of treeSpots) {
+// Layered low-poly trees replace the single-cone placeholders.
+const trunkMat = new THREE.MeshStandardMaterial({ color: '#654329', roughness: 0.98 });
+const barkLightMat = new THREE.MeshStandardMaterial({ color: '#8a603d', roughness: 0.98 });
+const leafMats = [
+  new THREE.MeshStandardMaterial({ color: '#286b3d', roughness: 0.94 }),
+  new THREE.MeshStandardMaterial({ color: '#347f45', roughness: 0.94 }),
+  new THREE.MeshStandardMaterial({ color: '#4a9850', roughness: 0.94 }),
+];
+const treeSpots = [[-6.1, -1.8, 1.05], [6.2, -3.2, 0.92], [-6.4, -7.8, 1.12], [6.3, -9.4, 1.0], [-6.2, -14.2, 0.9], [6.5, -15.6, 1.08]];
+for (let treeIndex = 0; treeIndex < treeSpots.length; treeIndex++) {
+  const [x, z, scale] = treeSpots[treeIndex];
   const tree = new THREE.Group();
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.9, 6), trunkMat);
-  trunk.position.y = 0.45; trunk.castShadow = true;
-  const crown = new THREE.Mesh(new THREE.ConeGeometry(0.65, 1.4, 7), scale > 0.95 ? leafMat : leafMat2);
-  crown.position.y = 1.45; crown.castShadow = true;
-  tree.add(trunk, crown); tree.position.set(x, 0, z); tree.scale.setScalar(scale);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.17, 1.55, 7), trunkMat);
+  trunk.position.y = 0.76;
+  trunk.castShadow = true;
+  trunk.receiveShadow = true;
+  tree.add(trunk);
+
+  const branchGeometry = new THREE.CylinderGeometry(0.035, 0.065, 0.72, 6);
+  for (let branch = 0; branch < 3; branch++) {
+    const limb = new THREE.Mesh(branchGeometry, barkLightMat);
+    const angle = branch * (Math.PI * 2 / 3) + treeIndex * 0.4;
+    limb.position.set(Math.cos(angle) * 0.27, 1.23 + (branch % 2) * 0.12, Math.sin(angle) * 0.27);
+    limb.rotation.z = -Math.cos(angle) * 0.72;
+    limb.rotation.x = Math.sin(angle) * 0.72;
+    limb.castShadow = true;
+    tree.add(limb);
+  }
+
+  const crownGeometry = new THREE.IcosahedronGeometry(0.62, 1);
+  const crownPositions = [
+    [0, 1.92, 0, 1.0],
+    [-0.38, 1.72, 0.05, 0.76],
+    [0.38, 1.75, -0.04, 0.78],
+    [-0.08, 2.25, 0.12, 0.72],
+    [0.12, 1.78, 0.4, 0.72],
+  ];
+  for (let c = 0; c < crownPositions.length; c++) {
+    const [cx, cy, cz, size] = crownPositions[c];
+    const crown = new THREE.Mesh(crownGeometry, leafMats[(c + treeIndex) % leafMats.length]);
+    crown.position.set(cx, cy, cz);
+    crown.scale.set(size * (0.9 + (treeIndex % 3) * 0.08), size, size * 0.92);
+    crown.rotation.y = c * 0.8 + treeIndex;
+    crown.castShadow = true;
+    crown.receiveShadow = true;
+    tree.add(crown);
+  }
+  tree.position.set(x, 0, z);
+  tree.scale.setScalar(scale);
   town.add(tree);
 }
 
