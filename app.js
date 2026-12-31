@@ -631,11 +631,11 @@ function addCurvedHairLock(name, points, radius) {
   head.add(lock);
 }
 // Swept fringe is deliberately in front of the head's +Z face plane (z > 0.36).
-addCurvedHairLock('hair-fringe-left', [[-0.34,0.59,0.34],[-0.25,0.68,0.40],[-0.12,0.70,0.43],[0.00,0.65,0.44]], 0.072);
-addCurvedHairLock('hair-fringe-center', [[-0.13,0.66,0.43],[0.00,0.72,0.45],[0.14,0.68,0.42],[0.25,0.60,0.36]], 0.076);
-addCurvedHairLock('hair-fringe-right', [[0.12,0.64,0.42],[0.25,0.67,0.38],[0.34,0.59,0.30]], 0.066);
-addCurvedHairLock('hair-side-left', [[-0.35,0.60,0.12],[-0.40,0.49,0.10],[-0.39,0.35,0.05]], 0.062);
-addCurvedHairLock('hair-side-right', [[0.35,0.60,0.12],[0.40,0.49,0.10],[0.39,0.35,0.05]], 0.062);
+addCurvedHairLock('hair-fringe-left', [[-0.34,0.59,0.41],[-0.25,0.68,0.45],[-0.12,0.70,0.47],[0.00,0.65,0.48]], 0.072);
+addCurvedHairLock('hair-fringe-center', [[-0.13,0.66,0.47],[0.00,0.72,0.49],[0.14,0.68,0.46],[0.25,0.60,0.41]], 0.076);
+addCurvedHairLock('hair-fringe-right', [[0.12,0.64,0.46],[0.25,0.67,0.43],[0.34,0.59,0.39]], 0.066);
+addCurvedHairLock('hair-side-left', [[-0.40,0.60,0.12],[-0.43,0.49,0.10],[-0.41,0.35,0.05]], 0.062);
+addCurvedHairLock('hair-side-right', [[0.40,0.60,0.12],[0.43,0.49,0.10],[0.41,0.35,0.05]], 0.062);
 
 const faceMat = new THREE.MeshBasicMaterial({ map: faceTexOpen, transparent: true, alphaTest: 0.02, depthWrite: false, toneMapped: false });
 const face = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.58), faceMat);
