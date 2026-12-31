@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from './node_modules/three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 function parseColor(val, fallback = 0xffffff) {
   if (!val) return new THREE.Color(fallback);
@@ -164,13 +165,15 @@ function createFaceTexture(expression = 'smile') {
   tex.magFilter = THREE.LinearFilter;
   return tex;
 }
+
+function createStoryFabricMaps(){const n=64,h=new Float32Array(n*n),normal=new Uint8Array(n*n*4),rough=new Uint8Array(n*n*4),ao=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x,v=Math.sin(x*1.91)*.34+Math.cos(y*2.17)*.28+Math.sin((x+y)*.73)*.22;h[i]=v;const p=i*4,r=176+v*36,a=228+v*14;rough[p]=rough[p+1]=rough[p+2]=r;rough[p+3]=255;ao[p]=ao[p+1]=ao[p+2]=a;ao[p+3]=255;}for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x,dx=h[y*n+(x+1)%n]-h[y*n+(x+n-1)%n],dy=h[((y+1)%n)*n+x]-h[((y+n-1)%n)*n+x];let nx=-dx*1.5,ny=-dy*1.5;const inv=1/Math.sqrt(nx*nx+ny*ny+1);nx*=inv;ny*=inv;const p=i*4;normal[p]=(nx*.5+.5)*255;normal[p+1]=(ny*.5+.5)*255;normal[p+2]=(inv*.5+.5)*255;normal[p+3]=255;}const make=data=>{const t=new THREE.DataTexture(data,n,n,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;};return{normalMap:make(normal),roughnessMap:make(rough),aoMap:make(ao)};}
+const storyFabricMaps=createStoryFabricMaps();
+function roundedBox(w,h,d,r=.07){const g=new RoundedBoxGeometry(w,h,d,4,r);if(g.attributes.uv&&!g.attributes.uv2)g.setAttribute('uv2',g.attributes.uv.clone());return g;}
+function makeFabricMat(color,finish='matte'){const p=finishToPbr(finish,.68,.02);return new THREE.MeshStandardMaterial({color:parseColor(color,0xffffff),roughness:p.roughness,metalness:p.metalness,normalMap:storyFabricMaps.normalMap,normalScale:new THREE.Vector2(.2,.2),roughnessMap:storyFabricMaps.roughnessMap,aoMap:storyFabricMaps.aoMap,aoMapIntensity:.4});}
+
 function makeMat(colorHex, finish, fallbackRough = 0.6, fallbackMetal = 0.05) {
   const pbr = finishToPbr(finish, fallbackRough, fallbackMetal);
-  return new THREE.MeshStandardMaterial({
-    color: parseColor(colorHex, 0xffffff),
-    roughness: pbr.roughness,
-    metalness: pbr.metalness,
-  });
+  return new THREE.MeshPhysicalMaterial({color:parseColor(colorHex,0xffffff),roughness:pbr.roughness,metalness:pbr.metalness,sheen:.08,sheenRoughness:.78,clearcoat:.04,clearcoatRoughness:.62});
 }
 
 function normalizeActorSpec(actorSpec = {}) {
@@ -208,12 +211,12 @@ function buildBodyRig(actorSpec = {}) {
   const spec = normalizeActorSpec(actorSpec);
   const { parts, finish, face, proportions, accessories } = spec;
 
-  const headMat = makeMat(parts.head, finish);
-  const torsoMat = makeMat(parts.torso, finish);
+  const headMat=new THREE.MeshPhysicalMaterial({color:parseColor(parts.head,0xffffff),roughness:.48,sheen:.16,sheenColor:new THREE.Color('#ffd7bd'),sheenRoughness:.72,clearcoat:.06});
+  const torsoMat=makeFabricMat(parts.torso,finish);
   const leftArmMat = makeMat(parts.leftArm, finish);
   const rightArmMat = makeMat(parts.rightArm, finish);
-  const leftLegMat = makeMat(parts.leftLeg, finish, 0.7, 0.05);
-  const rightLegMat = makeMat(parts.rightLeg, finish, 0.7, 0.05);
+  const leftLegMat=makeFabricMat(parts.leftLeg,finish);
+  const rightLegMat=makeFabricMat(parts.rightLeg,finish);
   const leftShoeMat = makeMat(parts.leftShoe, 'matte', 0.85, 0.05);
   const rightShoeMat = makeMat(parts.rightShoe, 'matte', 0.85, 0.05);
 
@@ -221,10 +224,8 @@ function buildBodyRig(actorSpec = {}) {
   const body = new THREE.Group();
   root.add(body);
 
-  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), torsoMat);
-  torso.name = 'torso';
-  torso.position.y = 1.25;
-  torso.scale.set(0.9 * proportions.torsoScale, 1.0 * proportions.torsoScale, 0.52 * proportions.torsoScale);
+  const torso=new THREE.Mesh(roundedBox(.9*proportions.torsoScale,1*proportions.torsoScale,.52*proportions.torsoScale,.12),torsoMat);
+  torso.name='torso';torso.position.y=1.25;
   torso.castShadow = true;
   torso.receiveShadow = true;
   body.add(torso);
@@ -245,12 +246,14 @@ function buildBodyRig(actorSpec = {}) {
   pocketFlap.position.set(0.24, 1.45, 0.266);
   body.add(pocketFlap);
 
+  const zipper=new THREE.Mesh(roundedBox(.025,.58,.02,.009),makeMat('#d7e5f5','matte'));zipper.position.set(0,1.25,.272);body.add(zipper);
+  const jacketPocket=new THREE.Mesh(roundedBox(.2,.17,.025,.025),makeFabricMat('#174f91','matte'));jacketPocket.position.set(.25,1.3,.278);body.add(jacketPocket);
+  const jacketFlap=new THREE.Mesh(roundedBox(.21,.045,.03,.012),makeMat('#d7e5f5','matte'));jacketFlap.position.set(.25,1.41,.294);body.add(jacketFlap);
+  const jacketHem=new THREE.Mesh(roundedBox(.86,.09,.055,.025),makeFabricMat('#174f91','matte'));jacketHem.position.set(0,.79,.02);body.add(jacketHem);
   const headGroup = new THREE.Group();
   headGroup.position.y = 2.08;
   headGroup.scale.setScalar(proportions.headScale);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), headMat);
-  head.name = 'head';
-  head.scale.set(0.58, 0.58, 0.58);
+  const head=new THREE.Mesh(roundedBox(.66,.66,.66,.095),headMat);head.name='head';
   head.castShadow = true;
   head.receiveShadow = true;
   headGroup.add(head);
@@ -265,20 +268,18 @@ function buildBodyRig(actorSpec = {}) {
   const leftArmPivot = new THREE.Group();
   leftArmPivot.position.set(-0.68, 1.7, 0);
   leftArmPivot.scale.setScalar(proportions.armScale);
-  const armGeometry = new THREE.CapsuleGeometry(0.18, 0.56, 5, 12);
+  const armGeometry=roundedBox(.36,.84,.36,.075);
   const leftArm = new THREE.Mesh(armGeometry, leftArmMat);
   leftArm.name = 'arm';
   leftArm.position.y = -0.42;
   leftArm.castShadow = true;
   leftArm.receiveShadow = true;
   leftArmPivot.add(leftArm);
-  const leftSleeve = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), torsoMat);
-  leftSleeve.name = 'shirt-sleeve';
-  leftSleeve.scale.set(0.21, 0.14, 0.21);
+  const leftSleeve=new THREE.Mesh(roundedBox(.42,.28,.42,.075),torsoMat);leftSleeve.name='shirt-sleeve';
   leftSleeve.position.set(0, -0.06, 0);
   leftSleeve.castShadow = true;
   leftArmPivot.add(leftSleeve);
-  const leftHand = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 12), leftArmMat);
+  const leftHand=new THREE.Mesh(roundedBox(.29,.25,.29,.065),leftArmMat);
   leftHand.name = 'hand';
   leftHand.position.set(0, -0.84, 0);
   leftHand.castShadow = true;
@@ -294,13 +295,11 @@ function buildBodyRig(actorSpec = {}) {
   rightArm.castShadow = true;
   rightArm.receiveShadow = true;
   rightArmPivot.add(rightArm);
-  const rightSleeve = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), torsoMat);
-  rightSleeve.name = 'shirt-sleeve';
-  rightSleeve.scale.set(0.21, 0.14, 0.21);
+  const rightSleeve=new THREE.Mesh(roundedBox(.42,.28,.42,.075),torsoMat);rightSleeve.name='shirt-sleeve';
   rightSleeve.position.set(0, -0.06, 0);
   rightSleeve.castShadow = true;
   rightArmPivot.add(rightSleeve);
-  const rightHand = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 12), rightArmMat);
+  const rightHand=new THREE.Mesh(roundedBox(.29,.25,.29,.065),rightArmMat);
   rightHand.name = 'hand';
   rightHand.position.set(0, -0.84, 0);
   rightHand.castShadow = true;
@@ -310,20 +309,16 @@ function buildBodyRig(actorSpec = {}) {
   const leftLegPivot = new THREE.Group();
   leftLegPivot.position.set(-0.23, 0.76, 0);
   leftLegPivot.scale.setScalar(proportions.legScale);
-  const legGeometry = new THREE.CapsuleGeometry(0.19, 0.4, 5, 12);
+  const legGeometry=roundedBox(.38,.78,.36,.065);
   const leftLeg = new THREE.Mesh(legGeometry, leftLegMat);
   leftLeg.name = 'leg';
   leftLeg.position.y = -0.39;
   leftLeg.castShadow = true;
   leftLeg.receiveShadow = true;
-  const leftShoe = new THREE.Mesh(new THREE.SphereGeometry(0.5, 18, 12), leftShoeMat);
-  leftShoe.name = 'shoe';
-  leftShoe.scale.set(0.22, 0.09, 0.26);
+  const leftShoe=new THREE.Mesh(roundedBox(.44,.18,.52,.06),leftShoeMat);leftShoe.name='shoe';
   leftShoe.position.set(0, -0.73, 0.055);
   leftShoe.castShadow = true;
-  const leftSole = new THREE.Mesh(new THREE.SphereGeometry(0.5, 18, 12), makeMat('#111827', 'matte'));
-  leftSole.name = 'shoe-sole';
-  leftSole.scale.set(0.225, 0.035, 0.27);
+  const leftSole=new THREE.Mesh(roundedBox(.45,.07,.53,.025),makeMat('#111827','matte'));leftSole.name='shoe-sole';
   leftSole.position.set(0, -0.81, 0.055);
   leftLegPivot.add(leftLeg, leftShoe, leftSole);
   body.add(leftLegPivot);
@@ -336,14 +331,10 @@ function buildBodyRig(actorSpec = {}) {
   rightLeg.position.y = -0.39;
   rightLeg.castShadow = true;
   rightLeg.receiveShadow = true;
-  const rightShoe = new THREE.Mesh(new THREE.SphereGeometry(0.5, 18, 12), rightShoeMat);
-  rightShoe.name = 'shoe';
-  rightShoe.scale.set(0.22, 0.09, 0.26);
+  const rightShoe=new THREE.Mesh(roundedBox(.44,.18,.52,.06),rightShoeMat);rightShoe.name='shoe';
   rightShoe.position.set(0, -0.73, 0.055);
   rightShoe.castShadow = true;
-  const rightSole = new THREE.Mesh(new THREE.SphereGeometry(0.5, 18, 12), makeMat('#111827', 'matte'));
-  rightSole.name = 'shoe-sole';
-  rightSole.scale.set(0.225, 0.035, 0.27);
+  const rightSole=new THREE.Mesh(roundedBox(.45,.07,.53,.025),makeMat('#111827','matte'));rightSole.name='shoe-sole';
   rightSole.position.set(0, -0.81, 0.055);
   rightLegPivot.add(rightLeg, rightShoe, rightSole);
   body.add(rightLegPivot);
