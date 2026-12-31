@@ -55,7 +55,31 @@ function createFabricMaps() {
   const make=data=>{const t=new THREE.DataTexture(data,n,n,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;};
   return {normalMap:make(normal),roughnessMap:make(rough),aoMap:make(ao)};
 }
-function roundedBox(w,h,d,r=.07){const g=new THREE.BoxGeometry(w,h,d);if(g.attributes.uv&&!g.attributes.uv2)g.setAttribute('uv2',g.attributes.uv.clone());return g;}
+function beveledBox(w,h,d){
+  // A single flat chamfer softens silhouette edges without making the part round.
+  const bevel=Math.min(w,h,d)*0.035;
+  const shape=new THREE.Shape();
+  shape.moveTo(-w/2+bevel,-h/2+bevel);
+  shape.lineTo(w/2-bevel,-h/2+bevel);
+  shape.lineTo(w/2-bevel,h/2-bevel);
+  shape.lineTo(-w/2+bevel,h/2-bevel);
+  shape.closePath();
+  const g=new THREE.ExtrudeGeometry(shape,{
+    depth:Math.max(0.001,d-2*bevel),
+    steps:1,
+    bevelEnabled:true,
+    bevelSegments:1,
+    bevelSize:bevel,
+    bevelThickness:bevel,
+    curveSegments:1
+  });
+  g.computeBoundingBox();
+  const center=g.boundingBox.getCenter(new THREE.Vector3());
+  g.translate(-center.x,-center.y,-center.z);
+  g.computeVertexNormals();
+  if(g.attributes.uv&&!g.attributes.uv2)g.setAttribute('uv2',g.attributes.uv.clone());
+  return g;
+}
 
 const proceduralSkyTexture=createProceduralEnvironmentTexture();
 const environmentGenerator=new THREE.PMREMGenerator(renderer);
@@ -560,7 +584,7 @@ const basePosition = new THREE.Vector3(0, 0, 0);
 let characterScale = 1;
 
 function block(parent, name, size, material, pos) {
-  const mesh = new THREE.Mesh(roundedBox(size[0],size[1],size[2],Math.min(.055,Math.min(...size)*.22)),material);
+  const mesh = new THREE.Mesh(beveledBox(size[0],size[1],size[2],Math.min(.055,Math.min(...size)*.22)),material);
   mesh.name = name; mesh.position.set(...pos);
   mesh.castShadow = true; mesh.receiveShadow = true;
   parent.add(mesh); return mesh;
@@ -568,7 +592,7 @@ function block(parent, name, size, material, pos) {
 const torso = new THREE.Group();
 torso.position.y = 1.35;
 character.add(torso);
-const torsoMesh = new THREE.Mesh(roundedBox(.98,.9,.58,.13),materials.blue);
+const torsoMesh = new THREE.Mesh(beveledBox(.98,.9,.58,.13),materials.blue);
 torsoMesh.name='torso';
 torsoMesh.castShadow = true;
 torsoMesh.receiveShadow = true;
@@ -584,7 +608,7 @@ block(torso,'jacket-hem',[.88,.09,.06],materials.trim,[0,-.42,.02]);
 const head = new THREE.Group();
 head.position.y = 0.78;
 torso.add(head);
-const headMesh=new THREE.Mesh(roundedBox(.78,.72,.72,.105),materials.yellow);headMesh.name='head';
+const headMesh=new THREE.Mesh(beveledBox(.78,.72,.72,.105),materials.yellow);headMesh.name='head';
 headMesh.position.set(0, 0.28, 0);
 headMesh.castShadow = true;
 headMesh.receiveShadow = true;
@@ -592,20 +616,32 @@ head.add(headMesh);
 
 // Short layered hair: a cap, a front fringe, and side locks remain attached
 // to the animated head pivot so the hairstyle follows every head movement.
-const hairCap = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.25, 0.66), materials.hair);
+const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.43, 24, 16), materials.hair);
 hairCap.name = 'hair-cap';
-hairCap.position.set(0, 0.66, -0.015);
+hairCap.scale.set(1, 0.52, 0.9);
+hairCap.position.set(0, 0.64, -0.015);
 hairCap.castShadow = true;
 head.add(hairCap);
-const hairFringe = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.18, 0.16), materials.hair);
-hairFringe.name = 'hair-fringe';
-hairFringe.position.set(0, 0.54, 0.29);
-hairFringe.castShadow = true;
-head.add(hairFringe);
+
+// Soft, layered fringe with individually shaped locks for a natural silhouette.
+for (const tuft of [
+  {x:-0.17,y:0.53,z:0.285,sx:0.23,sy:0.16,sz:0.18,rz:-0.18},
+  {x:0.02,y:0.55,z:0.305,sx:0.24,sy:0.17,sz:0.19,rz:0.02},
+  {x:0.19,y:0.52,z:0.285,sx:0.21,sy:0.15,sz:0.17,rz:0.2}
+]) {
+  const lock = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), materials.hair);
+  lock.name = 'hair-fringe';
+  lock.scale.set(tuft.sx, tuft.sy, tuft.sz);
+  lock.position.set(tuft.x, tuft.y, tuft.z);
+  lock.rotation.z = tuft.rz;
+  lock.castShadow = true;
+  head.add(lock);
+}
 for (const side of [-1, 1]) {
-  const sideLock = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.28, 0.3), materials.hair);
+  const sideLock = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), materials.hair);
   sideLock.name = 'hair-side';
-  sideLock.position.set(side * 0.345, 0.43, -0.015);
+  sideLock.scale.set(0.13, 0.23, 0.3);
+  sideLock.position.set(side * 0.34, 0.39, -0.015);
   sideLock.castShadow = true;
   head.add(sideLock);
 }
@@ -616,9 +652,9 @@ face.position.set(0, 0.3, 0.362);
 head.add(face);
 
 const arms = [];
-const armGeometry=roundedBox(.29,.72,.3,.065);
-const sleeveGeometry=roundedBox(.35,.29,.34,.075);
-const handGeometry=roundedBox(.27,.22,.25,.065);
+const armGeometry=beveledBox(.29,.72,.3,.065);
+const sleeveGeometry=beveledBox(.35,.29,.34,.075);
+const handGeometry=beveledBox(.27,.22,.25,.065);
 for (const side of [-1, 1]) {
   const pivot = new THREE.Group();
   pivot.position.set(side * 0.53, 0.28, 0);
@@ -652,8 +688,8 @@ for (const side of [-1, 1]) {
   arms.push({ pivot, side });
 }
 const legs = [];
-const legGeometry=roundedBox(.34,.82,.35,.06);
-const shoeGeometry=roundedBox(.38,.2,.48,.065);
+const legGeometry=beveledBox(.34,.82,.35,.06);
+const shoeGeometry=beveledBox(.38,.2,.48,.065);
 for (const side of [-1, 1]) {
   const pivot = new THREE.Group();
   pivot.position.set(side * 0.24, 0.925, 0);
