@@ -89,7 +89,7 @@ sun.shadow.camera.updateProjectionMatrix();
 scene.add(sun);
 
 const groundMat = new THREE.MeshStandardMaterial({ color: '#55a66a', roughness: 1 });
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), groundMat);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), groundMat);
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = -0.03;
 ground.receiveShadow = true;
@@ -128,8 +128,8 @@ function setStuds(on) {
   if (btn) btn.textContent = `Show studs: ${studsOn ? 'ON' : 'OFF'}`;
 }
 
-const physics = createPhysicsWorld({ groundY: ground.position.y, groundSize: 100 });
-const grid = new THREE.GridHelper(30, 30, 0x477a56, 0x6a9a70);
+const physics = createPhysicsWorld({ groundY: ground.position.y, groundSize: 180 });
+const grid = new THREE.GridHelper(60, 60, 0x477a56, 0x6a9a70);
 grid.position.y = 0.005;
 scene.add(grid);
 
@@ -139,22 +139,22 @@ scene.add(town);
 // Road running behind the character: asphalt strip + raised sidewalks + a
 // dashed center line, so the town reads as a real street rather than a lawn.
 const roadMat = new THREE.MeshStandardMaterial({ color: '#30343c', roughness: 0.95 });
-const road = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.03, 30), roadMat);
-road.position.set(0, 0.001, -8);
+const road = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.03, 58), roadMat);
+road.position.set(0, 0.001, -20);
 road.receiveShadow = true;
 town.add(road);
 
 const curbMat = new THREE.MeshStandardMaterial({ color: '#9aa0ab', roughness: 0.9 });
 for (const side of [-1, 1]) {
-  const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.09, 30), curbMat);
-  sidewalk.position.set(side * 3.45, 0.03, -8);
+  const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.09, 58), curbMat);
+  sidewalk.position.set(side * 3.85, 0.03, -20);
   sidewalk.castShadow = true; sidewalk.receiveShadow = true;
   town.add(sidewalk);
 }
 const lineMat = new THREE.MeshBasicMaterial({ color: '#f5e49a' });
-for (let i = 0; i < 10; i++) {
-  const dash = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.001, 1), lineMat);
-  dash.position.set(0, 0.018, -1 - i * 2.4);
+for (let i = 0; i < 20; i++) {
+  const dash = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.001, 1.35), lineMat);
+  dash.position.set(0, 0.018, -2 - i * 2.85);
   town.add(dash);
 }
 
@@ -191,9 +191,9 @@ function buildBuilding(width, height, depth, wallColor, roofColor) {
   roofLip.castShadow = true;
   group.add(roofLip);
 
-  const cols = Math.max(1, Math.round(width / 0.55));
-  const rows = Math.max(1, Math.round((height - 0.75) / 0.62));
-  const winW = 0.3, winH = 0.36;
+  const cols = Math.max(1, Math.round(width / 1.05));
+  const rows = Math.max(1, Math.round((height - 1.2) / 1.35));
+  const winW = 0.68, winH = 0.82;
   const glassMat = new THREE.MeshStandardMaterial({
     color: '#b9d8e8', emissive: '#526d7a', emissiveIntensity: 0.16,
     roughness: 0.24, metalness: 0.12
@@ -231,8 +231,8 @@ function buildBuilding(width, height, depth, wallColor, roofColor) {
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const wx = (c - (cols - 1) / 2) * (width / cols);
-      const wy = 0.72 + r * 0.62;
-      if (wy > height - 0.38) continue;
+      const wy = 1.15 + r * 1.35;
+      if (wy > height - 0.72) continue;
       addWindow(wx, wy, depth / 2 + 0.025, 0);
       addWindow(wx, wy, -depth / 2 - 0.025, Math.PI);
     }
@@ -246,34 +246,34 @@ function buildBuilding(width, height, depth, wallColor, roofColor) {
     }
   }
 
-  const door = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.68, 0.07), doorMat);
-  door.position.set(0, 0.34, depth / 2 + 0.045);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.82, 1.42, 0.09), doorMat);
+  door.position.set(0, 0.71, depth / 2 + 0.055);
   door.castShadow = true;
   group.add(door);
   const doorFrame = new THREE.Group();
-  const frameSide = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.76, 0.07), trimMat);
+  const frameSide = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.52, 0.09), trimMat);
   const frameLeft = frameSide.clone();
   const frameRight = frameSide.clone();
-  frameLeft.position.set(-0.25, 0.38, depth / 2 + 0.045);
-  frameRight.position.set(0.25, 0.38, depth / 2 + 0.045);
-  const frameTop = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.06, 0.07), trimMat);
-  frameTop.position.set(0, 0.76, depth / 2 + 0.045);
+  frameLeft.position.set(-0.46, 0.76, depth / 2 + 0.055);
+  frameRight.position.set(0.46, 0.76, depth / 2 + 0.055);
+  const frameTop = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.09, 0.09), trimMat);
+  frameTop.position.set(0, 1.52, depth / 2 + 0.055);
   doorFrame.add(frameLeft, frameRight, frameTop);
   group.add(doorFrame);
-  const handle = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6),
+  const handle = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6),
     new THREE.MeshStandardMaterial({ color: '#d6ad55', metalness: 0.65, roughness: 0.28 }));
-  handle.position.set(0.13, 0.34, depth / 2 + 0.09);
+  handle.position.set(0.28, 0.72, depth / 2 + 0.11);
   group.add(handle);
 
   return group;
 }
 for (let i = 0; i < 6; i++) {
-  const height = 2.2 + (i % 3) * 1.1;
-  const width = 1.5 + (i % 2) * 0.3;
-  const depth = 1.25 + (i % 2) * 0.2;
+  const height = 5.8 + (i % 3) * 1.45;
+  const width = 4.2 + (i % 2) * 1.2;
+  const depth = 3.5 + (i % 2) * 0.65;
   const building = buildBuilding(width, height, depth, buildingColors[i], roofColors[i]);
   const side = i % 2 ? 1 : -1;
-  building.position.set(side * (3.3 + (i % 3) * 0.4), 0, -4.2 - Math.floor(i / 2) * 2.1);
+  building.position.set(side * (5.95 + depth * 0.5), 0, -8 - Math.floor(i / 2) * 14);
   building.rotation.y = side === 1 ? -Math.PI / 2 : Math.PI / 2;
   town.add(building);
 }
@@ -327,11 +327,11 @@ function buildNaturalDetails() {
       let x, z;
       if (random() < 0.72) {
         const side = random() < 0.5 ? -1 : 1;
-        x = side * (4.8 + random() * 3.1);
-        z = -15 + random() * 19;
+        x = side * (9.2 + random() * 4.2);
+        z = -48 + random() * 48;
       } else {
-        x = -7 + random() * 14;
-        z = 4.2 + random() * 8.5;
+        x = -10 + random() * 20;
+        z = 5 + random() * 12;
       }
       const height = 0.13 + random() * 0.2;
       dummy.position.set(x, height * 0.5 - 0.025, z);
@@ -352,8 +352,8 @@ function buildNaturalDetails() {
   rocks.receiveShadow = true;
   for (let i = 0; i < 34; i++) {
     const side = random() < 0.5 ? -1 : 1;
-    const x = side * (5.0 + random() * 2.7);
-    const z = -14 + random() * 25;
+    const x = side * (9.0 + random() * 4.0);
+    const z = -48 + random() * 48;
     const scale = 0.45 + random() * 1.05;
     dummy.position.set(x, 0.055 * scale, z);
     dummy.rotation.set(random() * 0.35, random() * Math.PI * 2, random() * 0.3);
@@ -373,7 +373,7 @@ function buildNaturalDetails() {
   for (let i = 0; i < 18; i++) {
     const side = random() < 0.5 ? -1 : 1;
     const scale = 0.65 + random() * 0.8;
-    dummy.position.set(side * (5.0 + random() * 2.5), 0.17 * scale, -13 + random() * 23);
+    dummy.position.set(side * (9.0 + random() * 4.0), 0.17 * scale, -48 + random() * 48);
     dummy.rotation.set(0, random() * Math.PI * 2, 0);
     dummy.scale.set(scale * 1.3, scale * 0.8, scale);
     dummy.updateMatrix();
@@ -393,7 +393,7 @@ const leafMats = [
   new THREE.MeshStandardMaterial({ color: '#347f45', roughness: 0.94 }),
   new THREE.MeshStandardMaterial({ color: '#4a9850', roughness: 0.94 }),
 ];
-const treeSpots = [[-6.1, -1.8, 1.05], [6.2, -3.2, 0.92], [-6.4, -7.8, 1.12], [6.3, -9.4, 1.0], [-6.2, -14.2, 0.9], [6.5, -15.6, 1.08]];
+const treeSpots = [[-10.5, -3.5, 1.35], [10.8, -7.5, 1.2], [-11.2, -16, 1.4], [11.1, -20, 1.3], [-10.8, -30, 1.25], [11.5, -34, 1.4], [-10.6, -44, 1.3], [10.9, -48, 1.2]];
 for (let treeIndex = 0; treeIndex < treeSpots.length; treeIndex++) {
   const [x, z, scale] = treeSpots[treeIndex];
   const tree = new THREE.Group();
@@ -512,7 +512,7 @@ for (const side of [-1, 1]) {
   block(head, 'hair-side', [0.13, 0.32, 0.69], materials.hair, [side * 0.345, 0.43, -0.015]);
 }
 
-const faceMat = new THREE.MeshBasicMaterial({ map: faceTexOpen, transparent: true });
+const faceMat = new THREE.MeshBasicMaterial({ map: faceTexOpen, transparent: true, alphaTest: 0.02, depthWrite: false });
 const face = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.58), faceMat);
 face.position.set(0, 0.3, 0.362);
 head.add(face);
