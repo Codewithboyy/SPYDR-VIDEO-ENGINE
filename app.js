@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from './node_modules/three/examples/jsm/controls/OrbitControls.js';
 import { createPhysicsWorld } from './physics.js';
-import { RoundedBoxGeometry } from './node_modules/three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 const STORAGE_KEY = 'spydr_video_engine_v09_state';
 const viewport = document.querySelector('#viewport');
@@ -56,7 +55,7 @@ function createFabricMaps() {
   const make=data=>{const t=new THREE.DataTexture(data,n,n,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;};
   return {normalMap:make(normal),roughnessMap:make(rough),aoMap:make(ao)};
 }
-function roundedBox(w,h,d,r=.07){const g=new RoundedBoxGeometry(w,h,d,4,r);if(g.attributes.uv&&!g.attributes.uv2)g.setAttribute('uv2',g.attributes.uv.clone());return g;}
+function roundedBox(w,h,d,r=.07){const g=new THREE.BoxGeometry(w,h,d);if(g.attributes.uv&&!g.attributes.uv2)g.setAttribute('uv2',g.attributes.uv.clone());return g;}
 
 const proceduralSkyTexture=createProceduralEnvironmentTexture();
 const environmentGenerator=new THREE.PMREMGenerator(renderer);
@@ -593,22 +592,19 @@ head.add(headMesh);
 
 // Short layered hair: a cap, a front fringe, and side locks remain attached
 // to the animated head pivot so the hairstyle follows every head movement.
-const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.43, 20, 14), materials.hair);
+const hairCap = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.25, 0.66), materials.hair);
 hairCap.name = 'hair-cap';
-hairCap.scale.set(1, 0.5, 0.9);
 hairCap.position.set(0, 0.66, -0.015);
 hairCap.castShadow = true;
 head.add(hairCap);
-const hairFringe = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), materials.hair);
+const hairFringe = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.18, 0.16), materials.hair);
 hairFringe.name = 'hair-fringe';
-hairFringe.scale.set(1.65, 0.62, 0.55);
 hairFringe.position.set(0, 0.54, 0.29);
 hairFringe.castShadow = true;
 head.add(hairFringe);
 for (const side of [-1, 1]) {
-  const sideLock = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), materials.hair);
+  const sideLock = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.28, 0.3), materials.hair);
   sideLock.name = 'hair-side';
-  sideLock.scale.set(0.13, 0.2, 0.32);
   sideLock.position.set(side * 0.345, 0.43, -0.015);
   sideLock.castShadow = true;
   head.add(sideLock);
