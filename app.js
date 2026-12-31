@@ -77,6 +77,15 @@ const sun = new THREE.DirectionalLight(0xffffff, 2.2);
 sun.position.set(5, 10, 6);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.bias = -0.00015;
+sun.shadow.normalBias = 0.025;
+sun.shadow.camera.near = 0.5;
+sun.shadow.camera.far = 42;
+sun.shadow.camera.left = -14;
+sun.shadow.camera.right = 14;
+sun.shadow.camera.top = 14;
+sun.shadow.camera.bottom = -14;
+sun.shadow.camera.updateProjectionMatrix();
 scene.add(sun);
 
 const groundMat = new THREE.MeshStandardMaterial({ color: '#55a66a', roughness: 1 });
@@ -227,6 +236,95 @@ for (const [x, z] of [[-3.1, -1.5], [3.1, -3.9], [-3.1, -6.3], [3.1, -8.7]]) {
   lamp.position.set(x, 0, z);
   town.add(lamp);
 }
+
+// Lightweight procedural ground dressing. Instanced meshes keep draw calls low
+// enough for mobile while breaking up the otherwise empty flat-green terrain.
+const naturalDetails = new THREE.Group();
+naturalDetails.name = 'spydr-natural-environment';
+town.add(naturalDetails);
+
+function buildNaturalDetails() {
+  let seed = 6307;
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const dummy = new THREE.Object3D();
+  const grassGeometry = new THREE.ConeGeometry(0.035, 0.22, 3);
+  const grassMaterials = [
+    new THREE.MeshStandardMaterial({ color: '#4f8e43', roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color: '#6da94f', roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color: '#39763b', roughness: 1 }),
+  ];
+
+  for (let palette = 0; palette < grassMaterials.length; palette++) {
+    const count = 150;
+    const grass = new THREE.InstancedMesh(grassGeometry, grassMaterials[palette], count);
+    grass.name = `Grass tufts ${palette + 1}`;
+    grass.castShadow = false;
+    grass.receiveShadow = false;
+
+    for (let i = 0; i < count; i++) {
+      let x, z;
+      if (random() < 0.72) {
+        const side = random() < 0.5 ? -1 : 1;
+        x = side * (4.8 + random() * 3.1);
+        z = -15 + random() * 19;
+      } else {
+        x = -7 + random() * 14;
+        z = 4.2 + random() * 8.5;
+      }
+      const height = 0.13 + random() * 0.2;
+      dummy.position.set(x, height * 0.5 - 0.025, z);
+      dummy.rotation.set(0, random() * Math.PI * 2, (random() - 0.5) * 0.24);
+      dummy.scale.set(0.75 + random() * 0.6, height / 0.22, 0.75 + random() * 0.6);
+      dummy.updateMatrix();
+      grass.setMatrixAt(i, dummy.matrix);
+    }
+    grass.instanceMatrix.needsUpdate = true;
+    naturalDetails.add(grass);
+  }
+
+  const rockGeometry = new THREE.DodecahedronGeometry(0.18, 0);
+  const rockMaterial = new THREE.MeshStandardMaterial({ color: '#77796f', roughness: 0.96 });
+  const rocks = new THREE.InstancedMesh(rockGeometry, rockMaterial, 34);
+  rocks.name = 'Low-poly terrain rocks';
+  rocks.castShadow = true;
+  rocks.receiveShadow = true;
+  for (let i = 0; i < 34; i++) {
+    const side = random() < 0.5 ? -1 : 1;
+    const x = side * (5.0 + random() * 2.7);
+    const z = -14 + random() * 25;
+    const scale = 0.45 + random() * 1.05;
+    dummy.position.set(x, 0.055 * scale, z);
+    dummy.rotation.set(random() * 0.35, random() * Math.PI * 2, random() * 0.3);
+    dummy.scale.set(scale * (0.9 + random() * 0.5), scale * 0.65, scale);
+    dummy.updateMatrix();
+    rocks.setMatrixAt(i, dummy.matrix);
+  }
+  rocks.instanceMatrix.needsUpdate = true;
+  naturalDetails.add(rocks);
+
+  const shrubGeometry = new THREE.IcosahedronGeometry(0.24, 1);
+  const shrubMaterial = new THREE.MeshStandardMaterial({ color: '#347b43', roughness: 1 });
+  const shrubs = new THREE.InstancedMesh(shrubGeometry, shrubMaterial, 18);
+  shrubs.name = 'Low-poly shrubs';
+  shrubs.castShadow = true;
+  shrubs.receiveShadow = true;
+  for (let i = 0; i < 18; i++) {
+    const side = random() < 0.5 ? -1 : 1;
+    const scale = 0.65 + random() * 0.8;
+    dummy.position.set(side * (5.0 + random() * 2.5), 0.17 * scale, -13 + random() * 23);
+    dummy.rotation.set(0, random() * Math.PI * 2, 0);
+    dummy.scale.set(scale * 1.3, scale * 0.8, scale);
+    dummy.updateMatrix();
+    shrubs.setMatrixAt(i, dummy.matrix);
+  }
+  shrubs.instanceMatrix.needsUpdate = true;
+  naturalDetails.add(shrubs);
+}
+
+buildNaturalDetails();
 
 const trunkMat = new THREE.MeshStandardMaterial({ color: '#6e472b', roughness: 0.95 });
 const leafMat = new THREE.MeshStandardMaterial({ color: '#2f8f4e', roughness: 0.85 });
