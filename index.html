@@ -401,6 +401,7 @@ window.addEventListener('DOMContentLoaded', () => {
         renderer: ctx.renderer,
         orbitControls: ctx.controls || ctx.orbitControls || null,
         pickRoots: () => ctx.selectableObjects || ctx.characters || ctx.scene.children,
+        onSelect: (obj) => window.__SPYDR_HIERARCHY__?.setSelected?.(obj),
       });
       gizmo.mountToolbar();
       window.__SPYDR_GIZMO__ = gizmo;
@@ -417,7 +418,7 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 </script>
 <script type="module" id="spydr-hierarchy-hook">
-  import { createSceneHierarchy } from './hierarchy.js';
+  import { createSceneHierarchy } from './hierarchy.js?spydr=20261231pickup';
 
   window.addEventListener('DOMContentLoaded', () => {
     const start = () => {
@@ -431,6 +432,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
       const hierarchy = createSceneHierarchy({
         scene: ctx.scene,
+        camera: ctx.camera,
         selectableObjects: ctx.selectableObjects,
       });
       hierarchy.mountPanel();
