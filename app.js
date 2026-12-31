@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from './node_modules/three/examples/jsm/controls/OrbitControls.js';
 import { createPhysicsWorld } from './physics.js';
+import { RoundedBoxGeometry } from './node_modules/three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 const STORAGE_KEY = 'spydr_video_engine_v09_state';
 const viewport = document.querySelector('#viewport');
@@ -33,6 +34,38 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 viewport.appendChild(renderer.domElement);
+
+function createProceduralEnvironmentTexture() {
+  const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createLinearGradient(0, 0, 0, 512);
+  gradient.addColorStop(0, '#397bb3'); gradient.addColorStop(0.48, '#9bc9e8');
+  gradient.addColorStop(0.72, '#e5e6d5'); gradient.addColorStop(1, '#9ab7a0');
+  ctx.fillStyle = gradient; ctx.fillRect(0, 0, 1024, 512);
+  const glow = ctx.createRadialGradient(770, 150, 8, 770, 150, 150);
+  glow.addColorStop(0, 'rgba(255,255,235,0.95)'); glow.addColorStop(0.14, 'rgba(255,244,210,0.4)'); glow.addColorStop(1, 'rgba(255,244,210,0)');
+  ctx.fillStyle = glow; ctx.fillRect(600, 0, 340, 340);
+  for (let i = 0; i < 7; i++) { ctx.fillStyle = 'rgba(255,255,255,0.11)'; ctx.beginPath(); ctx.ellipse(80+i*145,155+Math.sin(i*1.7)*36,95,18,0,0,Math.PI*2); ctx.fill(); }
+  const t = new THREE.CanvasTexture(canvas); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
+  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
+}
+function createFabricMaps() {
+  const n=64, h=new Float32Array(n*n), normal=new Uint8Array(n*n*4), rough=new Uint8Array(n*n*4), ao=new Uint8Array(n*n*4);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x,v=Math.sin(x*1.91)*.34+Math.cos(y*2.17)*.28+Math.sin((x+y)*.73)*.22;h[i]=v;const p=i*4,r=Math.max(0,Math.min(255,176+v*36)),a=Math.max(0,Math.min(255,228+v*14));rough[p]=rough[p+1]=rough[p+2]=r;rough[p+3]=255;ao[p]=ao[p+1]=ao[p+2]=a;ao[p+3]=255;}
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x,dx=h[y*n+(x+1)%n]-h[y*n+(x+n-1)%n],dy=h[((y+1)%n)*n+x]-h[((y+n-1)%n)*n+x];let nx=-dx*1.5,ny=-dy*1.5;const inv=1/Math.sqrt(nx*nx+ny*ny+1);nx*=inv;ny*=inv;const p=i*4;normal[p]=(nx*.5+.5)*255;normal[p+1]=(ny*.5+.5)*255;normal[p+2]=(inv*.5+.5)*255;normal[p+3]=255;}
+  const make=data=>{const t=new THREE.DataTexture(data,n,n,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;};
+  return {normalMap:make(normal),roughnessMap:make(rough),aoMap:make(ao)};
+}
+function roundedBox(w,h,d,r=.07){const g=new RoundedBoxGeometry(w,h,d,4,r);if(g.attributes.uv&&!g.attributes.uv2)g.setAttribute('uv2',g.attributes.uv.clone());return g;}
+
+const proceduralSkyTexture=createProceduralEnvironmentTexture();
+const environmentGenerator=new THREE.PMREMGenerator(renderer);
+environmentGenerator.compileEquirectangularShader();
+const environmentTarget=environmentGenerator.fromEquirectangular(proceduralSkyTexture);
+scene.environment=environmentTarget.texture;
+const skyDome=new THREE.Mesh(new THREE.SphereGeometry(90,48,24),new THREE.MeshBasicMaterial({map:proceduralSkyTexture,side:THREE.BackSide,depthWrite:false,fog:false}));
+skyDome.name='spydr-procedural-hdri-sky';skyDome.renderOrder=-100;scene.add(skyDome);
+environmentGenerator.dispose();
 
 let exportW = 720;
 let exportH = 1280;
@@ -437,12 +470,11 @@ for (let treeIndex = 0; treeIndex < treeSpots.length; treeIndex++) {
   town.add(tree);
 }
 
-function mat(color) { return new THREE.MeshStandardMaterial({ color, roughness: 0.82 }); }
-const materials = {
-  yellow: mat('#f4c83f'), blue: mat('#2878d0'), green: mat('#39a852'),
-  shoe: mat('#202633'), hair: mat('#38251d'), trim: mat('#174f91'),
-  sole: mat('#111827'), detail: mat('#d7e5f5'),
-};
+const fabricMaps=createFabricMaps();
+function mat(color){return new THREE.MeshStandardMaterial({color,roughness:.82});}
+function fabricMat(color,roughness=.72){return new THREE.MeshStandardMaterial({color,roughness,metalness:.02,normalMap:fabricMaps.normalMap,normalScale:new THREE.Vector2(.22,.22),roughnessMap:fabricMaps.roughnessMap,aoMap:fabricMaps.aoMap,aoMapIntensity:.42});}
+function skinMat(color){return new THREE.MeshPhysicalMaterial({color,roughness:.48,metalness:0,sheen:.16,sheenColor:new THREE.Color('#ffd7bd'),sheenRoughness:.72,clearcoat:.06,clearcoatRoughness:.56});}
+const materials={yellow:skinMat('#f4c83f'),blue:fabricMat('#2878d0'),green:fabricMat('#39a852'),shoe:new THREE.MeshPhysicalMaterial({color:'#202633',roughness:.34,metalness:.03,clearcoat:.22}),hair:new THREE.MeshPhysicalMaterial({color:'#38251d',roughness:.58,metalness:.01,sheen:.1}),trim:fabricMat('#174f91',.62),sole:mat('#111827'),detail:mat('#d7e5f5')};
 
 // A drawn canvas face (eyebrows + rounded eyes + a curved smile) reads much
 // better up close than three flat painted boxes, and lets blinking swap a
@@ -505,7 +537,7 @@ const basePosition = new THREE.Vector3(0, 0, 0);
 let characterScale = 1;
 
 function block(parent, name, size, material, pos) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+  const mesh = new THREE.Mesh(roundedBox(size[0],size[1],size[2],Math.min(.055,Math.min(...size)*.22)),material);
   mesh.name = name; mesh.position.set(...pos);
   mesh.castShadow = true; mesh.receiveShadow = true;
   parent.add(mesh); return mesh;
@@ -513,22 +545,23 @@ function block(parent, name, size, material, pos) {
 const torso = new THREE.Group();
 torso.position.y = 1.35;
 character.add(torso);
-const torsoMesh = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), materials.blue);
-torsoMesh.name = 'torso';
-torsoMesh.scale.set(0.98, 0.9, 0.58);
+const torsoMesh = new THREE.Mesh(roundedBox(.98,.9,.58,.13),materials.blue);
+torsoMesh.name='torso';
 torsoMesh.castShadow = true;
 torsoMesh.receiveShadow = true;
 torso.add(torsoMesh);
 // Small readable clothing details sit just above the shirt surface.
 block(torso, 'shirt-placket', [0.055, 0.48, 0.018], materials.trim, [0, -0.015, 0.249]);
 block(torso, 'shirt-pocket', [0.19, 0.2, 0.025], materials.trim, [0.25, -0.17, 0.25]);
-block(torso, 'shirt-pocket-flap', [0.2, 0.045, 0.03], materials.detail, [0.25, -0.07, 0.266]);
+block(torso,'shirt-pocket-flap',[.2,.045,.03],materials.detail,[.25,-.07,.266]);
+block(torso,'jacket-front-panel',[.72,.62,.045],materials.trim,[0,-.1,.284]);
+block(torso,'jacket-zipper',[.025,.58,.018],materials.detail,[0,-.09,.313]);
+for(const side of [-1,1]){block(torso,'jacket-pocket',[.19,.16,.025],materials.blue,[side*.25,-.27,.315]);block(torso,'jacket-pocket-edge',[.2,.035,.028],materials.detail,[side*.25,-.18,.33]);block(torso,'jacket-shoulder-panel',[.24,.12,.035],materials.trim,[side*.35,.31,.245]);}
+block(torso,'jacket-hem',[.88,.09,.06],materials.trim,[0,-.42,.02]);
 const head = new THREE.Group();
 head.position.y = 0.78;
 torso.add(head);
-const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), materials.yellow);
-headMesh.name = 'head';
-headMesh.scale.set(0.78, 0.72, 0.72);
+const headMesh=new THREE.Mesh(roundedBox(.78,.72,.72,.105),materials.yellow);headMesh.name='head';
 headMesh.position.set(0, 0.28, 0);
 headMesh.castShadow = true;
 headMesh.receiveShadow = true;
@@ -563,9 +596,9 @@ face.position.set(0, 0.3, 0.362);
 head.add(face);
 
 const arms = [];
-const armGeometry = new THREE.CapsuleGeometry(0.135, 0.48, 5, 12);
-const sleeveGeometry = new THREE.SphereGeometry(0.5, 16, 12);
-const handGeometry = new THREE.SphereGeometry(0.5, 16, 12);
+const armGeometry=roundedBox(.29,.72,.3,.065);
+const sleeveGeometry=roundedBox(.35,.29,.34,.075);
+const handGeometry=roundedBox(.27,.22,.25,.065);
 for (const side of [-1, 1]) {
   const pivot = new THREE.Group();
   pivot.position.set(side * 0.53, 0.28, 0);
@@ -580,7 +613,6 @@ for (const side of [-1, 1]) {
 
   const sleeve = new THREE.Mesh(sleeveGeometry, materials.blue);
   sleeve.name = 'shirt-sleeve';
-  sleeve.scale.set(0.16, 0.15, 0.16);
   sleeve.position.set(0, -0.075, 0);
   sleeve.castShadow = true;
   pivot.add(sleeve);
@@ -600,8 +632,8 @@ for (const side of [-1, 1]) {
   arms.push({ pivot, side });
 }
 const legs = [];
-const legGeometry = new THREE.CapsuleGeometry(0.16, 0.5, 5, 12);
-const shoeGeometry = new THREE.SphereGeometry(0.5, 18, 12);
+const legGeometry=roundedBox(.34,.82,.35,.06);
+const shoeGeometry=roundedBox(.38,.2,.48,.065);
 for (const side of [-1, 1]) {
   const pivot = new THREE.Group();
   pivot.position.set(side * 0.24, 0.925, 0);
@@ -618,14 +650,13 @@ for (const side of [-1, 1]) {
 
   const shoe = new THREE.Mesh(shoeGeometry, materials.shoe);
   shoe.name = 'shoe';
-  shoe.scale.set(0.18, 0.1, 0.23);
   shoe.position.set(0, -0.88, 0.055);
   shoe.castShadow = true;
   pivot.add(shoe);
 
   const sole = new THREE.Mesh(shoeGeometry, materials.sole);
   sole.name = 'shoe-sole';
-  sole.scale.set(0.185, 0.035, 0.235);
+  sole.scale.set(1,.18,1);
   sole.position.set(0, -0.965, 0.055);
   sole.castShadow = true;
   pivot.add(sole);
@@ -887,7 +918,8 @@ function applyAnimation(t) {
     pz
   );
   character.rotation.y = heading;
-  torso.rotation.x = running ? 0.14 : 0;
+  torso.rotation.x=running?.14:(currentAnimation==='jump'?-.08:Math.sin(t*1.7)*.012);
+  torso.rotation.z=moving?Math.sin(phase)*.018:Math.sin(t*1.25)*.012;
 
   const strideAmp = running ? 0.92 : 0.58;
   const armAmp = running ? 0.8 : 0.48;
@@ -928,6 +960,7 @@ function updateTimeline() {
 
 function applyEnvironment(env) {
   currentEnvironment = env;
+  skyDome.visible = env !== 'studio';
   if (env === 'studio') {
     groundMat.color.set('#68758c'); scene.background.set('#202b42'); scene.fog.color.set('#202b42');
     sun.color.set('#ffffff'); sun.intensity = 2.2; hemiLight.intensity = 2.0; grid.visible = false; town.visible = false;
