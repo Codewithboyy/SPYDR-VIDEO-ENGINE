@@ -2,13 +2,46 @@ import * as THREE from 'three';
 
 export function createSceneHierarchy({
   scene,
+  camera = window.__SPYDR_CTX__?.camera || null,
   selectableObjects = [],
   onSelect = (obj) => {
     if (window.__SPYDR_GIZMO__) window.__SPYDR_GIZMO__.select(obj);
   },
   onChange = () => {},
 }) {
-  const counters = { Box: 0, Floor: 0, Wall: 0, Light: 0 };
+  const counters = { Box: 0, Floor: 0, Wall: 0, Light: 0, Item: 0 };
+  let selectedObject = null;
+  let heldObject = null;
+  let pickupStatusEl = null;
+  let pickupBtn = null;
+  let dropBtn = null;
+  let throwBtn = null;
+
+  function isPickable(obj) {
+    return Boolean(obj && (obj.userData?.spydrPickup || (obj.userData?.physicsBody && obj.userData.physicsBody.mass > 0)));
+  }
+
+  function syncPickupUI(message = '') {
+    if (pickupBtn) pickupBtn.disabled = !isPickable(selectedObject) || Boolean(heldObject);
+    if (dropBtn) dropBtn.disabled = !heldObject;
+    if (throwBtn) throwBtn.disabled = !heldObject;
+    if (pickupStatusEl) {
+      pickupStatusEl.textContent = message || (heldObject
+        ? `Holding: ${heldObject.name}`
+        : isPickable(selectedObject) ? `Ready to pick up: ${selectedObject.name}` : 'Select a dynamic item, then pick it up.');
+    }
+  }
+
+  function setSelected(obj) {
+    selectedObject = obj || null;
+    syncPickupUI();
+  }
+
+  function selectObject(obj) {
+    selectedObject = obj || null;
+    onSelect(selectedObject);
+    syncPickupUI();
+  }
 
   function register(obj, physicsOpts) {
     if (!obj) return;
@@ -17,7 +50,7 @@ export function createSceneHierarchy({
     if (!obj.parent) scene.add(obj);
     if (physicsOpts) window.__SPYDR_CTX__?.physics?.addBody(obj, physicsOpts);
     renderList();
-    onSelect(obj);
+    selectObject(obj);
     onChange(selectableObjects);
   }
 
@@ -81,6 +114,92 @@ export function createSceneHierarchy({
     return light;
   }
 
+  function spawnPickup(kind = 'gem') {
+    counters.Item += 1;
+    const item = new THREE.Group();
+    item.name = `${kind[0].toUpperCase() + kind.slice(1)} ${counters.Item}`;
+    item.userData.spydrPickup = true;
+    item.userData.pickupKind = kind;
+
+    let visual;
+    if (kind === 'coin') {
+      visual = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.25, 0.25, 0.075, 24),
+        new THREE.MeshPhysicalMaterial({ color: '#fbbf24', metalness: 0.82, roughness: 0.24, emissive: '#8a4b08', emissiveIntensity: 0.12 })
+      );
+      visual.rotation.x = Math.PI / 2;
+      const inset = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.17, 0.17, 0.078, 24),
+        new THREE.MeshStandardMaterial({ color: '#fde68a', metalness: 0.72, roughness: 0.28 })
+      );
+      inset.rotation.x = Math.PI / 2;
+      item.add(inset);
+    } else if (kind === 'crate') {
+      visual = new THREE.Mesh(
+        new THREE.BoxGeometry(0.56, 0.56, 0.56),
+        new THREE.MeshStandardMaterial({ color: '#9a5b2f', roughness: 0.78 })
+      );
+      const strapMat = new THREE.MeshStandardMaterial({ color: '#e8b66d', roughness: 0.58, metalness: 0.08 });
+      const strapA = new THREE.Mesh(new THREE.BoxGeometry(0.59, 0.07, 0.59), strapMat);
+      const strapB = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.59, 0.59), strapMat);
+      item.add(strapA, strapB);
+    } else {
+      visual = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.31, 0),
+        new THREE.MeshPhysicalMaterial({ color: '#38bdf8', emissive: '#075985', emissiveIntensity: 0.65, metalness: 0.22, roughness: 0.2, clearcoat: 0.8 })
+      );
+      const halo = new THREE.Mesh(
+        new THREE.TorusGeometry(0.42, 0.025, 6, 28),
+        new THREE.MeshBasicMaterial({ color: '#7dd3fc' })
+      );
+      halo.rotation.x = Math.PI / 2;
+      item.add(halo);
+    }
+    visual.castShadow = true;
+    visual.receiveShadow = true;
+    item.add(visual);
+    item.position.set(((counters.Item % 3) - 1) * 1.15, 2.8, 0.4);
+    register(item, { mass: 0.7, shape: 'box', linearDamping: 0.08, angularDamping: 0.18 });
+    return item;
+  }
+
+  function pickupSelected() {
+    if (heldObject || !isPickable(selectedObject) || !camera) return;
+    const item = selectedObject;
+    window.__SPYDR_CTX__?.physics?.removeBody(item);
+    if (window.__SPYDR_GIZMO__?.controls?.object === item) window.__SPYDR_GIZMO__.select(null);
+    heldObject = item;
+    selectedObject = null;
+    camera.add(item);
+    item.position.set(0.48, -0.34, -1.05);
+    item.rotation.set(0, 0, 0);
+    syncPickupUI(`Picked up ${item.name}. Use Drop or Throw.`);
+  }
+
+  function releaseHeld(throwPower = 0) {
+    if (!heldObject || !camera) return null;
+    const item = heldObject;
+    const worldPosition = item.getWorldPosition(new THREE.Vector3());
+    const worldQuaternion = item.getWorldQuaternion(new THREE.Quaternion());
+    camera.remove(item);
+    scene.add(item);
+    item.position.copy(worldPosition);
+    item.quaternion.copy(worldQuaternion);
+    heldObject = null;
+    const body = window.__SPYDR_CTX__?.physics?.addBody(item, {
+      mass: 0.7, shape: 'box', linearDamping: 0.08, angularDamping: 0.18
+    });
+    if (body && throwPower > 0) {
+      const direction = camera.getWorldDirection(new THREE.Vector3());
+      body.velocity.set(direction.x * throwPower, direction.y * throwPower + 1.1, direction.z * throwPower);
+      body.angularVelocity.set(0.8, 1.2, 0.5);
+      body.wakeUp();
+    }
+    selectObject(item);
+    syncPickupUI(throwPower > 0 ? `Threw ${item.name}.` : `Dropped ${item.name}.`);
+    return item;
+  }
+
   function duplicateObject(obj) {
     if (!obj) return null;
     const copy = obj.clone(true);
@@ -99,7 +218,9 @@ export function createSceneHierarchy({
       window.__SPYDR_GIZMO__.select(null);
     }
     window.__SPYDR_CTX__?.physics?.removeBody(obj);
-    scene.remove(obj);
+    if (heldObject === obj) heldObject = null;
+    obj.parent?.remove(obj);
+    if (selectedObject === obj) selectedObject = null;
     const idx = selectableObjects.indexOf(obj);
     if (idx !== -1) selectableObjects.splice(idx, 1);
     renderList();
@@ -149,7 +270,7 @@ export function createSceneHierarchy({
         'text-overflow:ellipsis',
         'white-space:nowrap',
       ].join(';');
-      nameBtn.addEventListener('click', () => onSelect(obj));
+      nameBtn.addEventListener('click', () => selectObject(obj));
 
       const dupBtn = document.createElement('button');
       dupBtn.type = 'button';
@@ -197,6 +318,9 @@ export function createSceneHierarchy({
       ['+ Floor', spawnFloor],
       ['+ Wall', spawnWall],
       ['+ Light', spawnLight],
+      ['+ Coin', () => spawnPickup('coin')],
+      ['+ Gem', () => spawnPickup('gem')],
+      ['+ Crate', () => spawnPickup('crate')],
     ].forEach(([label, fn]) => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -206,6 +330,25 @@ export function createSceneHierarchy({
       spawnRow.appendChild(btn);
     });
     panel.appendChild(spawnRow);
+
+    const interactRow = document.createElement('div');
+    interactRow.style.cssText = 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;';
+    const makeAction = (label, action) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = label;
+      btn.style.cssText = 'min-height:38px;padding:6px;font-size:12px;font-weight:700;border-radius:6px;cursor:pointer;';
+      btn.addEventListener('click', action);
+      interactRow.appendChild(btn);
+      return btn;
+    };
+    pickupBtn = makeAction('Pick Up', pickupSelected);
+    dropBtn = makeAction('Drop', () => releaseHeld(0));
+    throwBtn = makeAction('Throw', () => releaseHeld(5.2));
+    pickupStatusEl = document.createElement('div');
+    pickupStatusEl.style.cssText = 'grid-column:1 / -1;font-size:11px;color:#93c5fd;min-height:16px;';
+    interactRow.appendChild(pickupStatusEl);
+    panel.appendChild(interactRow);
 
     listEl = document.createElement('div');
     listEl.id = 'spydr-hierarchy-list';
@@ -221,6 +364,11 @@ export function createSceneHierarchy({
     spawnFloor,
     spawnWall,
     spawnLight,
+    spawnPickup,
+    pickupSelected,
+    dropHeld: () => releaseHeld(0),
+    throwHeld: () => releaseHeld(5.2),
+    setSelected,
     duplicateObject,
     deleteObject,
     renderList,
