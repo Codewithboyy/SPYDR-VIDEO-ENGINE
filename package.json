@@ -1,0 +1,14 @@
+{
+  "name": "spydr-video-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mobile-first procedural 3D animation studio",
+  "dependencies": {
+    "cannon-es": "^0.20.0",
+    "puppeteer": "^26.3.0",
+    "three": "^0.180.0"
+  },
+  "allowScripts": {
+    "puppeteer@26.3.0": true
+  }
+}

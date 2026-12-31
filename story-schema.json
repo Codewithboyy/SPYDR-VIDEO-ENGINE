@@ -1,0 +1,121 @@
+{
+  "$schema": "https://spydr.local/schemas/story-schema-v2.json",
+  "version": 2,
+  "title": "SPYDR Full Scene & Character Body Schema",
+  "fps": 30,
+  "resolution": { "width": 720, "height": 1280 },
+  "environment": {
+    "background": "#87CEEB",
+    "fog": {
+      "enabled": true,
+      "type": "linear",
+      "color": "#B8D8E8",
+      "near": 20,
+      "far": 65
+    },
+    "lighting": {
+      "ambient": { "color": "#FFFFFF", "intensity": 0.65 },
+      "hemisphere": { "sky": "#BAE6FD", "ground": "#475569", "intensity": 0.5 },
+      "sun": {
+        "color": "#FFF1C1",
+        "intensity": 1.6,
+        "position": [10, 18, 8],
+        "castShadow": true
+      }
+    },
+    "ground": {
+      "enabled": true,
+      "kind": "stud_baseplate",
+      "size": [40, 40],
+      "color": "#475569",
+      "studColor": "#64748B",
+      "y": 0
+    },
+    "weather": {
+      "mode": "none",
+      "intensity": 0.4
+    }
+  },
+  "props": [
+    {
+      "id": "briefcase_01",
+      "name": "Briefcase",
+      "type": "box",
+      "position": [1.0, 0.4, 0.0],
+      "rotation": [0, 0.25, 0],
+      "scale": [1, 1, 1],
+      "size": [0.8, 0.5, 0.25],
+      "material": {
+        "color": "#B8860B",
+        "finish": "metallic",
+        "roughness": 0.3,
+        "metalness": 0.8,
+        "emissive": "#000000",
+        "emissiveIntensity": 0
+      },
+      "physics": { "castShadow": true, "receiveShadow": true, "dynamic": true, "mass": 2 }
+    }
+  ],
+  "actors": [
+    {
+      "id": "hero",
+      "name": "Noob",
+      "kind": "rig",
+      "position": [-2.0, 0, 0],
+      "rotationY": 0.2,
+      "scale": 1.0,
+      "body": {
+        "rigType": "r6",
+        "finish": "plastic",
+        "face": "smile",
+        "proportions": {
+          "headScale": 1.0,
+          "torsoScale": 1.0,
+          "armScale": 1.0,
+          "legScale": 1.0
+        },
+        "parts": {
+          "head": "#FFD34E",
+          "torso": "#2878D0",
+          "leftArm": "#FFD34E",
+          "rightArm": "#FFD34E",
+          "leftLeg": "#39A852",
+          "rightLeg": "#39A852",
+          "leftShoe": "#252525",
+          "rightShoe": "#252525"
+        },
+        "accessories": {
+          "hat": { "enabled": false, "shape": "cap", "color": "#EF4444", "scale": 1.0 },
+          "backpack": { "enabled": false, "color": "#1E293B", "scale": 1.0 },
+          "heldPropId": null
+        }
+      }
+    }
+  ],
+  "shots": [
+    {
+      "id": "shot_01",
+      "start": 0,
+      "duration": 4,
+      "transition": { "type": "cut", "duration": 0.25 },
+      "caption": "Scene opens cleanly.",
+      "camera": {
+        "mode": "lerp",
+        "from": [0, 2.4, 8],
+        "to": [0, 2.0, 6.5],
+        "lookAt": [0, 1.1, 0],
+        "fov": 45
+      },
+      "actions": [
+        {
+          "actorId": "hero",
+          "anim": "walk",
+          "face": "smile",
+          "moveTo": [0, 0, 0],
+          "turnTo": 0,
+          "holdPropId": null
+        }
+      ]
+    }
+  ]
+}

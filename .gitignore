@@ -1,0 +1,37 @@
+
+# Dependencies
+node_modules/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local backups
+*.backup-*
+*.log
+
+# Dependencies
+node_modules/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local backups
+*.backup-*
+*.log
+
+# Dependencies
+node_modules/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local backups
+*.backup-*
+*.log
+.DS_Store

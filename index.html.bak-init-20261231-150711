@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>SPYDR VIDEO ENGINE</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {"imports":{
+      "three":"./node_modules/three/build/three.module.js",
+      "three/addons/":"./node_modules/three/examples/jsm/",
+      "cannon-es":"./node_modules/cannon-es/dist/cannon-es.js"
+    }}
+  </script>
+<style id="spydr-longpage-css">
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    max-width: 100vw;
+    overflow-x: hidden;
+    background: #0b1020;
+    color: #e2e8f0;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+
+  /* Full-width stage at the top, full-width controls below */
+  #viewport {
+    position: relative;
+    width: 100%;
+    height: clamp(280px, 50dvh, 560px);
+    overflow: hidden;
+    background: #0f172a;
+  }
+  #viewport canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  #spydr-inspector,
+  .spydr-panel {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    display: block !important;
+    padding: 12px 14px 28px;
+  }
+
+  /* Each control row stays full-width, while internal label/value pairs can flow naturally */
+  .spydr-panel > *,
+  #spydr-inspector > * {
+    width: 100%;
+    max-width: 100%;
+    margin-bottom: 10px;
+  }
+
+  .spydr-panel label,
+  #spydr-inspector label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    width: 100%;
+    font-size: 13px;
+  }
+
+  .spydr-panel input[type="range"],
+  #spydr-inspector input[type="range"] {
+    flex: 1 1 100%;
+    width: 100%;
+    height: 28px;
+    margin: 0;
+    accent-color: #3b82f6;
+  }
+
+  .spydr-panel select,
+  .spydr-panel input:not([type="range"]):not([type="color"]),
+  .spydr-panel button,
+  #spydr-inspector select,
+  #spydr-inspector input:not([type="range"]):not([type="color"]),
+  #spydr-inspector button {
+    width: 100%;
+    max-width: 100%;
+    min-height: 38px;
+    font-size: 13px;
+  }
+
+  .spydr-panel input[type="color"],
+  #spydr-inspector input[type="color"] {
+    width: 100%;
+    height: 38px;
+    padding: 2px;
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="brand">SPYDR <span>VIDEO ENGINE</span></div>
+      <div class="version">V0.9 · MOBILE 3D REEL STUDIO</div>
+    </div>
+    <div class="status"><i></i> LOCAL PROJECT</div>
+  </header>
+  <main>
+    <section class="viewport-panel">
+      <div class="section-heading">
+        <div><b>VERTICAL REEL VIEWPORT</b><small>9:16 composition · Drag to orbit · pinch to zoom</small></div>
+        <button id="resetCamera" class="secondary">Reset camera</button>
+      </div>
+      <div id="viewport">
+        <div id="loading">Loading 3D engine…</div>
+        <div class="viewport-label">REEL FRAME · 9:16</div>
+        <div id="captionOverlay" class="viewport-help" style="left:10px;right:10px;bottom:10px;text-align:center;display:none"></div>
+      </div>
+    </section>
+
+    <section class="control-grid">
+      <div class="panel">
+        <div class="section-heading"><b>CHARACTER</b><span class="muted">NOOB_01</span></div>
+        <label>Shirt color <input id="shirtColor" type="color" value="#2878d0"></label>
+        <label>Leg color <input id="pantsColor" type="color" value="#39a852"></label>
+        <label>Skin color <input id="skinColor" type="color" value="#f4c83f"></label>
+        <label>Shoe color <input id="shoeColor" type="color" value="#202633"></label>
+        <label>Finish
+          <select id="finishStyle">
+            <option value="matte">Matte</option>
+            <option value="satin">Satin</option>
+            <option value="glossy">Glossy</option>
+          </select>
+        </label>
+        <label>Animation
+          <select id="animation">
+            <option value="idle">Idle</option>
+            <option value="walk">Walk</option>
+            <option value="run">Run</option>
+            <option value="jump">Jump</option>
+            <option value="wave">Wave</option>
+            <option value="dance">Dance</option>
+          </select>
+        </label>
+        <label>Caption
+          <input id="captionInput" type="text" maxlength="60" placeholder="Optional Reel text…" style="background:#0d1525;color:#e8edf7;border:1px solid #34435e;border-radius:7px;padding:8px;max-width:58%;font-size:12px">
+        </label>
+        <label>Caption pos
+          <select id="captionPos">
+            <option value="bottom">Bottom</option>
+            <option value="center">Center</option>
+            <option value="top">Top</option>
+          </select>
+        </label>
+        <label class="range-label">Position X <span id="positionXValue">0.0</span></label>
+        <input id="positionX" class="wide-range" type="range" min="-3" max="3" step="0.1" value="0">
+        <label class="range-label">Position Z <span id="positionZValue">0.0</span></label>
+        <input id="positionZ" class="wide-range" type="range" min="-3" max="3" step="0.1" value="0">
+        <label class="range-label">Character scale <span id="characterScaleValue">1.0×</span></label>
+        <input id="characterScale" class="wide-range" type="range" min="0.7" max="1.5" step="0.1" value="1">
+        <button id="addCharacter" class="secondary full">Reset character</button>
+      </div>
+      <div class="panel">
+        <div class="section-heading"><b>SCENE & CAMERA</b><span class="muted">EDITOR</span></div>
+        <label>Background
+          <select id="environment">
+            <option value="town">Roblox town</option>
+            <option value="sunset">Sunset town</option>
+            <option value="night">Night town</option>
+            <option value="studio">Studio</option>
+          </select>
+        </label>
+        <label>Baseplate
+          <button type="button" id="studBaseplateBtn">Show studs: OFF</button>
+        </label>
+        <label>Camera angle
+          <select id="cameraPreset">
+            <option value="threequarter">3/4 cinematic</option>
+            <option value="front">Front</option>
+            <option value="side">Side</option>
+          </select>
+        </label>
+        <label>Export motion
+          <select id="cameraMotion">
+            <option value="static">Static 9:16</option>
+            <option value="orbit">Gentle orbit</option>
+            <option value="push">Slow push-in</option>
+          </select>
+        </label>
+        <label>Transition
+          <select id="transitionStyle">
+            <option value="cut">Hard cut</option>
+            <option value="fade">Fade in/out</option>
+          </select>
+        </label>
+        <label>Export size
+          <select id="exportRes">
+            <option value="720x1280">720×1280 (9:16)</option>
+            <option value="1080x1920">1080×1920 (9:16 FHD)</option>
+            <option value="1280x720">1280×720 (16:9)</option>
+            <option value="1920x1080">1920×1080 (16:9 FHD)</option>
+            <option value="1080x1080">1080×1080 (1:1)</option>
+            <option value="1080x1350">1080×1350 (4:5)</option>
+            <option value="custom">Custom W×H</option>
+          </select>
+        </label>
+        <label>Export FPS
+          <select id="exportFps">
+            <option value="24">24 FPS</option>
+            <option value="30">30 FPS</option>
+          </select>
+        </label>
+        <label>Bitrate
+          <select id="bitrateMode">
+            <option value="balanced">Balanced</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+        <label>Preview quality
+          <select id="quality">
+            <option value="0.75">Balanced</option>
+            <option value="0.55">Performance</option>
+            <option value="1">High</option>
+          </select>
+        </label>
+        <label class="range-label">Export FOV <span id="exportFovValue">35°</span></label>
+        <input id="exportFov" class="wide-range" type="range" min="24" max="60" step="1" value="35">
+        <label class="range-label">Sun elevation <span id="sunElevationValue">52°</span></label>
+        <input id="sunElevation" class="wide-range" type="range" min="8" max="75" step="1" value="52">
+        <label>Reel duration
+          <select id="duration">
+            <option value="6">6 seconds</option>
+            <option value="10">10 seconds</option>
+            <option value="15">15 seconds</option>
+            <option value="30">30 seconds</option>
+          </select>
+        </label>
+        <div class="timeline-actions">
+          <button id="saveProjectBtn" class="secondary">Save JSON</button>
+          <button id="loadProjectBtn" class="secondary">Load JSON</button>
+          <button id="snapPngBtn" class="secondary">Cover PNG</button>
+          <button id="manifestBtn" class="secondary">Manifest</button>
+          <input id="projectFileInput" type="file" accept="application/json" hidden>
+        </div>
+        <div class="hint">Export: 9:16 WebM, transitions & captions. Space: play/pause.</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div><b>SHOT LIST</b><small>Queue, duplicate, reorder, and export shots</small></div>
+        <div class="time-readout" id="shotTotals">0 shots · 00:00</div>
+      </div>
+      <div class="timeline-actions">
+        <button id="addShotBtn" class="secondary">+ Add current shot</button>
+        <button id="playShotsBtn" class="secondary">▶ Play Reel</button>
+        <button id="exportShotsBtn" class="export">Export Reel Shots</button>
+      </div>
+      <div id="shotList" class="status-list" style="margin-top:10px"></div>
+    </section>
+
+    <section class="panel timeline-panel">
+      <div class="section-heading">
+        <div><b>ANIMATION TIMELINE</b><small>Scrub, loop, preview and export your shot</small></div>
+        <div class="time-readout" id="timeReadout">00:00 / 00:06</div>
+      </div>
+      <input id="timeline" type="range" min="0" max="6" step="0.01" value="0">
+      <div class="timeline-actions">
+        <button id="playBtn">▶ Play</button>
+        <button id="stopBtn" class="secondary">■ Stop</button>
+        <button id="loopBtn" class="secondary">Loop: OFF</button>
+        <button id="exportBtn" class="export">Export Shot</button>
+        <button id="cancelExportBtn" class="secondary" hidden>Cancel</button>
+      </div>
+      <div id="exportStatus" class="hint" role="status">Ready. Export creates a true 9:16 WebM recording.</div>
+    </section>
+
+    
+<section class="panel" id="spydr-inspector">
+  <div class="section-heading">
+    <div>
+      <b>SPYDR STORY DIRECTOR</b>
+      <small>3D storytelling · Cinematic sequencing · Audio production</small>
+    </div>
+    <span class="muted">STORY STUDIO</span>
+  </div>
+
+  <div id="spydr-story-panel"
+       style="width:100%;display:flex;flex-direction:column;gap:12px;">
+
+    <!-- STORY PROJECT -->
+    <section class="panel">
+      <b>STORY PROJECT</b>
+      <textarea id="storyJsonEditor"
+        rows="12"
+        spellcheck="false"
+        placeholder="Story JSON will appear here..."
+        style="width:100%;font-family:monospace;font-size:12px;background:#020617;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:10px;"></textarea>
+
+      <div class="timeline-actions">
+        <button type="button" id="storyLoadBtn">Load Story</button>
+        <button type="button" id="storySaveBtn" class="secondary">Export JSON</button>
+      </div>
+    </section>
+
+    <!-- PLAYBACK -->
+    <section class="panel">
+      <b>STORY PLAYBACK</b>
+      <div class="timeline-actions">
+        <button type="button" id="storyPlayBtn">▶ Play Story</button>
+        <button type="button" id="storyStopBtn" class="secondary">■ Pause</button>
+      </div>
+
+      <label for="storyScrub">Story Timeline</label>
+      <input type="range"
+        id="storyScrub"
+        min="0"
+        max="66"
+        step="0.1"
+        value="0">
+
+      <div id="storyCaptionBar"
+        style="font-size:12px;color:#fde68a;min-height:22px;">
+      </div>
+    </section>
+
+    <!-- AUDIO -->
+    <section class="panel">
+      <b>NARRATION & AUDIO</b>
+      <label for="storyNarrationFile">Narration audio</label>
+      <input type="file"
+        id="storyNarrationFile"
+        accept="audio/*,.mp3,.m4a,.wav,.ogg">
+
+      <div class="hint">
+        Select an audio recording to include in the full-story export.
+      </div>
+    </section>
+
+    <!-- EXPORT -->
+    <section class="panel">
+      <b>FULL STORY RENDER</b>
+
+      <label for="storyExportResolution">Output resolution</label>
+      <select id="storyExportResolution">
+        <option value="720">720 × 1280 · HD</option>
+        <option value="1080">1080 × 1920 · Full HD</option>
+      </select>
+
+      <div class="timeline-actions">
+        <button type="button" id="storyExportBtn" class="export">
+          Export Full Story + Audio
+        </button>
+        <button type="button" id="storyExportCancelBtn"
+                class="secondary" disabled>
+          Cancel Export
+        </button>
+      </div>
+    </section>
+
+    <!-- STATUS -->
+    <section class="panel">
+      <b>DIRECTOR STATUS</b>
+      <div id="storyStatus"
+           role="status"
+           aria-live="polite"
+           style="font-size:13px;color:#94a3b8;">
+        Waiting for Story Director initialization...
+      </div>
+    </section>
+
+  </div>
+</section>
+
+  </main>
+  <footer>SPYDR VIDEO ENGINE · Runs locally on your Android device</footer>
+  <script type="module" src="./app.js"></script>
+<script id="spydr-1col-js">
+window.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.spydr-pair-grid').forEach((grid) => {
+    const parent = grid.parentElement;
+    if (!parent) return;
+    while (grid.firstChild) parent.insertBefore(grid.firstChild, grid);
+    grid.remove();
+  });
+});
+</script>
+<script type="module" id="spydr-gizmo-hook">
+  import { createGizmoController } from './gizmo.js';
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const start = () => {
+      const ctx = window.__SPYDR_CTX__ || window.spydrEngine || null;
+      if (!ctx || !ctx.scene || !ctx.camera || !ctx.renderer) return false;
+      if (window.__SPYDR_GIZMO__) return true;
+
+      const gizmo = createGizmoController({
+        scene: ctx.scene,
+        camera: ctx.camera,
+        renderer: ctx.renderer,
+        orbitControls: ctx.controls || ctx.orbitControls || null,
+        pickRoots: () => ctx.selectableObjects || ctx.characters || ctx.scene.children,
+      });
+      gizmo.mountToolbar();
+      window.__SPYDR_GIZMO__ = gizmo;
+      return true;
+    };
+
+    if (!start()) {
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries += 1;
+        if (start() || tries > 40) clearInterval(timer);
+      }, 250);
+    }
+  });
+</script>
+<script type="module" id="spydr-hierarchy-hook">
+  import { createSceneHierarchy } from './hierarchy.js';
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const start = () => {
+      const ctx = window.__SPYDR_CTX__ || window.spydrEngine || null;
+      if (!ctx || !ctx.scene) return false;
+      if (window.__SPYDR_HIERARCHY__) return true;
+
+      if (!Array.isArray(ctx.selectableObjects)) {
+        ctx.selectableObjects = ctx.characters ? [...ctx.characters] : [];
+      }
+
+      const hierarchy = createSceneHierarchy({
+        scene: ctx.scene,
+        selectableObjects: ctx.selectableObjects,
+      });
+      hierarchy.mountPanel();
+      window.__SPYDR_HIERARCHY__ = hierarchy;
+      return true;
+    };
+
+    if (!start()) {
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries += 1;
+        if (start() || tries > 40) clearInterval(timer);
+      }, 250);
+    }
+  });
+</script>
+<script type="module" id="spydr-storyjson-hook">
+  import * as THREE from 'three';
+  import { createStoryEngine } from './story-engine.js';
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    const host = document.querySelector('#spydr-inspector') || document.body;
+    if (!document.querySelector('#spydr-story-panel')) {
+      const panel = document.createElement('div');
+      panel.id = 'spydr-story-panel';
+      panel.style.cssText = 'width:100%;margin:10px 0;padding:10px;border-radius:8px;background:rgba(15,23,42,0.75);border:1px solid rgba(255,255,255,0.16);display:flex;flex-direction:column;gap:8px;';
+      panel.innerHTML = `
+        <div style="font-size:13px;font-weight:700;">JSON Story Director (story.json)</div>
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;">
+          <button type="button" id="storyLoadBtn">Load JSON</button>
+          <button type="button" id="storyPlayBtn">Play Story</button>
+          <button type="button" id="storyStopBtn">Pause</button>
+          <button type="button" id="storySaveBtn">Export JSON</button>
+        </div>
+        <input type="file" id="storyNarrationFile" accept="audio/*,.mp3,.m4a,.wav,.ogg" aria-label="Choose narration audio" />
+        <select id="storyExportResolution" style="width:100%;background:#020617;color:#e2e8f0;padding:7px;border:1px solid #334155;border-radius:6px;">
+          <option value="720">720p vertical</option>
+          <option value="1080">1080p vertical</option>
+        </select>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <button type="button" id="storyExportBtn">Export Full Story + Audio</button>
+          <button type="button" id="storyExportCancelBtn" disabled>Cancel Export</button>
+        </div>
+        <input type="range" id="storyScrub" min="0" max="66" step="0.1" value="0" />
+        <div id="storyCaptionBar" style="font-size:12px;color:#fde68a;min-height:18px;"></div>
+        <textarea id="storyJsonEditor" rows="10" style="width:100%;font-family:monospace;font-size:11px;background:#020617;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:8px;"></textarea>
+        <div id="storyStatus" style="font-size:12px;color:#94a3b8;">Booting...</div>
+      `;
+      host.appendChild(panel);
+    }
+
+    const editor = document.querySelector('#storyJsonEditor');
+    const statusEl = document.querySelector('#storyStatus');
+    const captionEl = document.querySelector('#storyCaptionBar');
+    const scrubEl = document.querySelector('#storyScrub');
+    const captionOverlay = document.querySelector('#captionOverlay');
+    let narratorActive = false;
+
+    function speakStoryShot(shot) {
+      if (!narratorActive || !('speechSynthesis' in window) || !shot) return;
+
+      const config = shot.narration && typeof shot.narration === 'object'
+        ? shot.narration : {};
+      if (shot.narration === false || config.enabled === false) return;
+
+      const narrationText = typeof shot.narration === 'string'
+    ? shot.narration : (config.text || '');
+  const dialogueText = Array.isArray(shot.dialogue)
+    ? shot.dialogue
+        .map(line => {
+          if (typeof line === 'string') return line;
+          const speaker = String(line.speaker || '').trim();
+          const words = String(line.text || '').trim();
+          return [speaker, words].filter(Boolean).join(': ');
+        })
+        .filter(Boolean)
+        .join(' ')
+    : '';
+  const spokenText = [narrationText, dialogueText]
+    .filter(Boolean)
+    .join(' ');
+      if (!String(spokenText).trim()) return;
+
+      window.speechSynthesis.cancel();
+
+      const utterance = new SpeechSynthesisUtterance(String(spokenText));
+      utterance.rate = Math.max(0.7, Math.min(1.4, Number(config.rate ?? 0.98)));
+      utterance.pitch = Math.max(0.7, Math.min(2, Number(config.pitch ?? 1.0)));
+      utterance.volume = Math.max(0, Math.min(1, Number(config.volume ?? 1)));
+
+      const voices = window.speechSynthesis.getVoices();
+      const voice = voices.find(v => v.name === config.voice)
+        || voices.find(v => /^en/i.test(v.lang) && /google.*english|english.*(us|uk)/i.test(v.name))
+        || voices.find(v => /^en/i.test(v.lang));
+
+      if (voice) utterance.voice = voice;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function updateCaptionPosition() {
+      if (!captionOverlay) return;
+      const position = document.querySelector('#captionPos')?.value || 'bottom';
+      captionOverlay.style.top = position === 'top' ? '12px'
+        : position === 'center' ? '50%' : 'auto';
+      captionOverlay.style.bottom = position === 'bottom' ? '12px' : 'auto';
+      captionOverlay.style.transform = position === 'center' ? 'translateY(-50%)' : 'none';
+    }
+
+    document.querySelector('#captionPos')?.addEventListener('change', updateCaptionPosition);
+    updateCaptionPosition();
+
+    // Replace the static "Booting..." placeholder immediately: whatever
+    // happens from here on should always end with an explicit status, never
+    // silence. (Previously, if fetch failed or anything below threw, the
+    // "Booting..." text just sat there forever with no error ever shown.)
+    statusEl.textContent = 'Fetching story.json...';
+    let fetchedOk = false;
+    const fetchErrors = [];
+    for (const url of ['./story.json', './story-schema.json']) {
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (res.ok) {
+          editor.value = await res.text();
+          fetchedOk = true;
+          break;
+        }
+        fetchErrors.push(`${url}: HTTP ${res.status}`);
+      } catch (err) {
+        fetchErrors.push(`${url}: ${err.message}`);
+      }
+    }
+    if (!fetchedOk) {
+      statusEl.textContent = `Could not load a story file (${fetchErrors.join(' / ')}). Paste JSON below and tap Load JSON.`;
+    } else {
+      statusEl.textContent = 'Story file fetched — starting 3D engine...';
+    }
+
+    try {
+
+    const waitForEngineCtx = () => new Promise((resolve) => {
+      const existing = window.__SPYDR_CTX__ || window.spydrEngine;
+      if (existing?.scene && existing?.camera && existing?.renderer) return resolve(existing);
+
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries += 1;
+        const ctx = window.__SPYDR_CTX__ || window.spydrEngine;
+        if (ctx?.scene && ctx?.camera && ctx?.renderer) {
+          clearInterval(timer);
+          resolve(ctx);
+          return;
+        }
+        if (tries >= 12) { // ~3s: fallback only if app.js never created a WebGL context
+          clearInterval(timer);
+          const viewport = document.querySelector('#viewport') || document.body;
+          const w = Math.max(320, viewport.clientWidth || window.innerWidth || 360);
+          const h = Math.max(240, viewport.clientHeight || Math.round(window.innerHeight * 0.45) || 300);
+          const scene = new THREE.Scene();
+          const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 200);
+          camera.position.set(0, 3, 10);
+          const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(w, h, false);
+          renderer.shadowMap.enabled = true;
+          viewport.innerHTML = '';
+          viewport.appendChild(renderer.domElement);
+          const fallbackCtx = { scene, camera, renderer, selectableObjects: [], ownsLoop: true };
+          window.__SPYDR_CTX__ = fallbackCtx;
+          resolve(fallbackCtx);
+        }
+      }, 250);
+    });
+
+    const ctx = await waitForEngineCtx();
+
+    const syncSize = () => {
+      const viewport = document.querySelector('#viewport');
+      if (!viewport || !ctx.renderer || !ctx.camera) return;
+      const w = Math.max(1, viewport.clientWidth);
+      const h = Math.max(1, viewport.clientHeight);
+      ctx.camera.aspect = w / h;
+      ctx.camera.updateProjectionMatrix();
+      if (ctx.ownsLoop) {
+        ctx.renderer.setSize(w, h, false);
+      }
+    };
+    syncSize();
+    window.addEventListener('resize', syncSize);
+
+    const engine = createStoryEngine({
+      scene: ctx.scene,
+      camera: ctx.camera,
+      selectableObjects: ctx.selectableObjects || [],
+      physics: ctx.physics || null,
+      onCaption: (txt) => {
+        captionEl.textContent = txt ? `Caption: ${txt}` : '';
+        if (captionOverlay) {
+          captionOverlay.textContent = txt || '';
+          captionOverlay.style.display = txt ? 'block' : 'none';
+          captionOverlay.style.position = 'absolute';
+          captionOverlay.style.left = '10px';
+          captionOverlay.style.right = '10px';
+          captionOverlay.style.zIndex = '20';
+          captionOverlay.style.pointerEvents = 'none';
+          captionOverlay.style.textAlign = 'center';
+          captionOverlay.style.whiteSpace = 'normal';
+          captionOverlay.style.overflowWrap = 'anywhere';
+          captionOverlay.style.fontSize = '15px';
+          captionOverlay.style.fontWeight = '800';
+          captionOverlay.style.lineHeight = '1.35';
+          captionOverlay.style.letterSpacing = '0';
+          captionOverlay.style.color = '#ffffff';
+          captionOverlay.style.background = 'rgba(0,0,0,0.72)';
+          captionOverlay.style.padding = '9px 12px';
+          captionOverlay.style.borderRadius = '9px';
+          captionOverlay.style.textShadow = '0 1px 3px #000';
+          updateCaptionPosition();
+        }
+        const capInput = document.querySelector('#captionInput');
+        if (capInput && txt) capInput.value = txt;
+      },
+      onShotChange: (shot) => speakStoryShot(shot),
+      onStatus: (msg) => { statusEl.textContent = msg; },
+    });
+    window.__SPYDR_STORY__ = engine;
+
+    if (window.__SPYDR_STORY_TIMER__) {
+      clearInterval(window.__SPYDR_STORY_TIMER__);
+      window.__SPYDR_STORY_TIMER__ = null;
+    }
+
+    let lastFrame = performance.now();
+    const renderTick = (now) => {
+      const dt = Math.min(0.1, (now - lastFrame) / 1000);
+      lastFrame = now;
+      engine.update(dt);
+      if (ctx.ownsLoop && ctx.renderer && ctx.scene && ctx.camera) {
+        ctx.renderer.render(ctx.scene, ctx.camera);
+      }
+      if (scrubEl && document.activeElement !== scrubEl) {
+        const total = engine.getTotalDuration();
+        if (total > 0) scrubEl.max = String(total);
+      }
+      requestAnimationFrame(renderTick);
+    };
+    requestAnimationFrame(renderTick);
+
+    const loadFromEditor = () => {
+      try {
+        const parsed = JSON.parse(editor.value);
+        const res = engine.loadStory(parsed);
+        if (res.ok) {
+          window.__SPYDR_STORY_CAMERA_ACTIVE__ = parsed.shots?.some(shot => shot.camera) || false;
+          if (scrubEl) scrubEl.max = String(Math.max(1, engine.getTotalDuration()));
+        }
+      } catch (err) {
+        statusEl.textContent = `JSON Parse Error: ${err.message}`;
+      }
+    };
+
+    document.querySelector('#storyLoadBtn')?.addEventListener('click', loadFromEditor);
+    document.querySelector('#storyPlayBtn')?.addEventListener('click', () => {
+      narratorActive = true;
+      engine.play();
+    });
+    document.querySelector('#storyStopBtn')?.addEventListener('click', () => {
+      narratorActive = false;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      engine.stop();
+    });
+    scrubEl?.addEventListener('input', () => {
+      narratorActive = false;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      engine.stop();
+      engine.seek(Number(scrubEl.value));
+      if (ctx.ownsLoop && ctx.renderer && ctx.scene && ctx.camera) {
+        ctx.renderer.render(ctx.scene, ctx.camera);
+      }
+    });
+    document.querySelector('#storySaveBtn')?.addEventListener('click', () => {
+      const blob = new Blob([editor.value], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'story.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+
+    const narrationFileEl = document.querySelector('#storyNarrationFile');
+    const resolutionEl = document.querySelector('#storyExportResolution');
+    const exportBtn = document.querySelector('#storyExportBtn');
+    const cancelBtn = document.querySelector('#storyExportCancelBtn');
+    let storyRecorder = null;
+    let cancelStoryExport = false;
+
+    cancelBtn.addEventListener('click', () => {
+      cancelStoryExport = true;
+      if (storyRecorder?.state === 'recording') storyRecorder.stop();
+    });
+
+    exportBtn.addEventListener('click', async () => {
+      const file = narrationFileEl.files?.[0];
+      const total = engine.getTotalDuration();
+      if (storyRecorder || !total) return;
+      if (!file) {
+        statusEl.textContent = 'Choose your narration audio file first.';
+        return;
+      }
+      if (!ctx.renderer.domElement.captureStream || !window.MediaRecorder) {
+        statusEl.textContent = 'Canvas recording is not supported by this browser.';
+        return;
+      }
+
+      const width = resolutionEl.value === '1080' ? 1080 : 720;
+      const height = Math.round(width * 16 / 9);
+      const fps = 30;
+      const canvas = ctx.renderer.domElement;
+      const viewport = document.querySelector('#viewport');
+      const saved = {
+        aspect: ctx.camera.aspect,
+        fov: ctx.camera.fov,
+        position: ctx.camera.position.clone(),
+        quaternion: ctx.camera.quaternion.clone(),
+        up: ctx.camera.up.clone(),
+        zoom: ctx.camera.zoom,
+        pixelRatio: ctx.renderer.getPixelRatio()
+      };
+
+      let stream, audioContext, audio, audioUrl, recorder;
+      cancelStoryExport = false;
+      exportBtn.disabled = true;
+      cancelBtn.disabled = false;
+      narrationFileEl.disabled = true;
+      resolutionEl.disabled = true;
+      narratorActive = false;
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      engine.stop();
+
+      try {
+        ctx.renderer.setPixelRatio(1);
+        ctx.renderer.setSize(width, height, false);
+        ctx.camera.aspect = width / height;
+        ctx.camera.updateProjectionMatrix();
+        engine.seek(0);
+        ctx.renderer.render(ctx.scene, ctx.camera);
+
+        stream = canvas.captureStream(fps);
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) throw new Error('Web Audio is unavailable.');
+        audioContext = new AC();
+        const destination = audioContext.createMediaStreamDestination();
+        audio = new Audio();
+        audio.preload = 'auto';
+        audioUrl = URL.createObjectURL(file);
+        audio.src = audioUrl;
+        const source = audioContext.createMediaElementSource(audio);
+        source.connect(destination);
+        stream.addTrack(destination.stream.getAudioTracks()[0]);
+        await audioContext.resume();
+
+        const mime = [
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm'
+        ].find(t => MediaRecorder.isTypeSupported(t));
+        if (!mime) throw new Error('WebM recording is unsupported.');
+
+        const chunks = [];
+        recorder = new MediaRecorder(stream, {
+          mimeType: mime,
+          videoBitsPerSecond: width === 1080 ? 12000000 : 6000000
+        });
+        storyRecorder = recorder;
+        recorder.ondataavailable = e => {
+          if (e.data?.size) chunks.push(e.data);
+        };
+
+        const finished = new Promise((resolve, reject) => {
+          recorder.onerror = e => reject(e.error || new Error('Recording failed.'));
+          recorder.onstop = () => resolve(
+            chunks.length ? new Blob(chunks, {type:'video/webm'}) : null
+          );
+        });
+
+        recorder.start(250);
+        await audio.play();
+        statusEl.textContent = 'Recording full story...';
+
+        let start = performance.now();
+        let previous = start;
+        const frame = now => {
+          if (cancelStoryExport || recorder.state !== 'recording') {
+            if (recorder.state === 'recording') recorder.stop();
+            return;
+          }
+          const dt = Math.min(0.1, Math.max(0, (now - previous) / 1000));
+          previous = now;
+          const t = Math.min(total, (now - start) / 1000);
+          engine.update(dt);
+          engine.seek(t);
+          ctx.renderer.render(ctx.scene, ctx.camera);
+          if (scrubEl) scrubEl.value = String(t);
+          statusEl.textContent =
+            `Recording story · ${Math.round(t / total * 100)}% · ${t.toFixed(1)} / ${total.toFixed(1)}s`;
+          if (t >= total) recorder.stop();
+          else requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+
+        const blob = await finished;
+        if (blob && !cancelStoryExport) {
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = 'spydr-full-story-with-narration.webm';
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+          statusEl.textContent =
+            `Export complete · ${(blob.size / 1048576).toFixed(1)} MB · ${width}×${height}`;
+        } else {
+          statusEl.textContent = 'Export cancelled.';
+        }
+      } catch (err) {
+        if (recorder?.state === 'recording') recorder.stop();
+        statusEl.textContent = `Export failed: ${err.message}`;
+      } finally {
+        if (audio) {
+          audio.pause();
+          audio.removeAttribute('src');
+          audio.load();
+        }
+        if (audioUrl) URL.revokeObjectURL(audioUrl);
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        if (audioContext && audioContext.state !== 'closed') {
+          try { await audioContext.close(); } catch {}
+        }
+        storyRecorder = null;
+        engine.stop();
+        engine.seek(0);
+        ctx.camera.position.copy(saved.position);
+        ctx.camera.quaternion.copy(saved.quaternion);
+        ctx.camera.up.copy(saved.up);
+        ctx.camera.fov = saved.fov;
+        ctx.camera.zoom = saved.zoom;
+        ctx.camera.aspect = saved.aspect;
+        ctx.camera.updateProjectionMatrix();
+        ctx.renderer.setPixelRatio(saved.pixelRatio);
+        if (viewport) {
+          ctx.renderer.setSize(
+            Math.max(1, viewport.clientWidth),
+            Math.max(1, viewport.clientHeight),
+            false
+          );
+        }
+        ctx.renderer.render(ctx.scene, ctx.camera);
+        if (scrubEl) scrubEl.value = '0';
+        exportBtn.disabled = false;
+        cancelBtn.disabled = true;
+        narrationFileEl.disabled = false;
+        resolutionEl.disabled = false;
+      }
+    });
+
+    if (editor.value.trim()) loadFromEditor();
+
+    } catch (err) {
+      // Anything above throwing used to leave "Booting..." on screen forever
+      // with no clue why. Now any failure is reported here instead.
+      statusEl.textContent = `Story Director failed to start: ${err.message}`;
+      console.error('[Story Director] init failed:', err);
+    }
+  });
+</script>
+</body>
+</html>
