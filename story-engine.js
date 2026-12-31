@@ -367,32 +367,24 @@ function buildBodyRig(actorSpec = {}) {
   if (accessories.hair?.enabled !== false) {
     const hairColor = accessories.hair?.color || '#38251d';
     const hairMat = makeMat(hairColor, 'matte', 0.9, 0.02);
-    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.34, 22, 16), hairMat);
-    hairCap.scale.set(1, 0.58, 1);
-    hairCap.position.set(0, 0.28, -0.005);
+    // Curved cylindrical hair locks: a short tapered crown and swept strands.
+    const hairCap = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.34, 0.18, 12, 1, false), hairMat);
+    hairCap.position.set(0, 0.27, -0.005);
     hairCap.castShadow = true;
     headGroup.add(hairCap);
 
-    // Three soft fringe locks create a natural, styled hairline.
-    for (const tuft of [
-      {x:-0.13,y:0.19,z:0.245,sx:0.18,sy:0.12,sz:0.14,rz:-0.16},
-      {x:0.015,y:0.21,z:0.265,sx:0.19,sy:0.13,sz:0.15,rz:0.01},
-      {x:0.15,y:0.19,z:0.245,sx:0.17,sy:0.12,sz:0.14,rz:0.18}
-    ]) {
-      const lock = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), hairMat);
-      lock.scale.set(tuft.sx, tuft.sy, tuft.sz);
-      lock.position.set(tuft.x, tuft.y, tuft.z);
-      lock.rotation.z = tuft.rz;
+    function addCurvedStoryHairLock(name, points, radius) {
+      const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+      const lock = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, radius, 7, false), hairMat);
+      lock.name = name;
       lock.castShadow = true;
       headGroup.add(lock);
     }
-    for (const side of [-1, 1]) {
-      const lock = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), hairMat);
-      lock.scale.set(0.1, 0.17, 0.25);
-      lock.position.set(side * 0.27, 0.13, -0.005);
-      lock.castShadow = true;
-      headGroup.add(lock);
-    }
+    addCurvedStoryHairLock('hair-fringe-left', [[-0.24,0.19,0.18],[-0.20,0.24,0.25],[-0.09,0.25,0.28],[-0.03,0.21,0.29]], 0.058);
+    addCurvedStoryHairLock('hair-fringe-center', [[-0.08,0.22,0.26],[0.01,0.27,0.29],[0.11,0.25,0.27],[0.16,0.20,0.23]], 0.061);
+    addCurvedStoryHairLock('hair-fringe-right', [[0.12,0.21,0.24],[0.22,0.23,0.20],[0.25,0.18,0.15]], 0.052);
+    addCurvedStoryHairLock('hair-side-left', [[-0.25,0.19,0.08],[-0.29,0.11,0.06],[-0.27,0.02,0.01]], 0.05);
+    addCurvedStoryHairLock('hair-side-right', [[0.25,0.19,0.08],[0.29,0.11,0.06],[0.27,0.02,0.01]], 0.05);
   }
 
   if (accessories.hat?.enabled) {
