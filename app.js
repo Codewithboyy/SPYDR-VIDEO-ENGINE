@@ -614,37 +614,25 @@ headMesh.castShadow = true;
 headMesh.receiveShadow = true;
 head.add(headMesh);
 
-// Short layered hair: a cap, a front fringe, and side locks remain attached
-// to the animated head pivot so the hairstyle follows every head movement.
-const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.43, 24, 16), materials.hair);
+// Curved cylindrical hair locks: a short tapered crown and swept strands.
+const hairCap = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.39, 0.22, 12, 1, false), materials.hair);
 hairCap.name = 'hair-cap';
-hairCap.scale.set(1, 0.52, 0.9);
-hairCap.position.set(0, 0.64, -0.015);
+hairCap.position.set(0, 0.62, -0.015);
 hairCap.castShadow = true;
 head.add(hairCap);
 
-// Soft, layered fringe with individually shaped locks for a natural silhouette.
-for (const tuft of [
-  {x:-0.17,y:0.53,z:0.285,sx:0.23,sy:0.16,sz:0.18,rz:-0.18},
-  {x:0.02,y:0.55,z:0.305,sx:0.24,sy:0.17,sz:0.19,rz:0.02},
-  {x:0.19,y:0.52,z:0.285,sx:0.21,sy:0.15,sz:0.17,rz:0.2}
-]) {
-  const lock = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), materials.hair);
-  lock.name = 'hair-fringe';
-  lock.scale.set(tuft.sx, tuft.sy, tuft.sz);
-  lock.position.set(tuft.x, tuft.y, tuft.z);
-  lock.rotation.z = tuft.rz;
+function addCurvedHairLock(name, points, radius) {
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+  const lock = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, radius, 8, false), materials.hair);
+  lock.name = name;
   lock.castShadow = true;
   head.add(lock);
 }
-for (const side of [-1, 1]) {
-  const sideLock = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), materials.hair);
-  sideLock.name = 'hair-side';
-  sideLock.scale.set(0.13, 0.23, 0.3);
-  sideLock.position.set(side * 0.34, 0.39, -0.015);
-  sideLock.castShadow = true;
-  head.add(sideLock);
-}
+addCurvedHairLock('hair-fringe-left', [[-0.29,0.52,0.20],[-0.24,0.58,0.29],[-0.12,0.60,0.33],[-0.04,0.55,0.34]], 0.075);
+addCurvedHairLock('hair-fringe-center', [[-0.10,0.57,0.31],[0.00,0.62,0.34],[0.12,0.60,0.33],[0.19,0.54,0.29]], 0.078);
+addCurvedHairLock('hair-fringe-right', [[0.12,0.56,0.30],[0.23,0.59,0.27],[0.29,0.55,0.20]], 0.068);
+addCurvedHairLock('hair-side-left', [[-0.31,0.52,0.10],[-0.36,0.43,0.08],[-0.34,0.32,0.02]], 0.065);
+addCurvedHairLock('hair-side-right', [[0.31,0.52,0.10],[0.36,0.43,0.08],[0.34,0.32,0.02]], 0.065);
 
 const faceMat = new THREE.MeshBasicMaterial({ map: faceTexOpen, transparent: true, alphaTest: 0.02, depthWrite: false, toneMapped: false });
 const face = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.58), faceMat);
