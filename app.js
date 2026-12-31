@@ -250,11 +250,16 @@ function buildBuilding(width, height, depth, wallColor, roofColor) {
   door.position.set(0, 0.34, depth / 2 + 0.045);
   door.castShadow = true;
   group.add(door);
-  const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.78, 0.075), trimMat);
-  doorFrame.position.set(0, 0.39, depth / 2 + 0.012);
-  doorFrame.material = trimMat;
+  const doorFrame = new THREE.Group();
+  const frameSide = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.76, 0.07), trimMat);
+  const frameLeft = frameSide.clone();
+  const frameRight = frameSide.clone();
+  frameLeft.position.set(-0.25, 0.38, depth / 2 + 0.045);
+  frameRight.position.set(0.25, 0.38, depth / 2 + 0.045);
+  const frameTop = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.06, 0.07), trimMat);
+  frameTop.position.set(0, 0.76, depth / 2 + 0.045);
+  doorFrame.add(frameLeft, frameRight, frameTop);
   group.add(doorFrame);
-  doorFrame.renderOrder = 1;
   const handle = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6),
     new THREE.MeshStandardMaterial({ color: '#d6ad55', metalness: 0.65, roughness: 0.28 }));
   handle.position.set(0.13, 0.34, depth / 2 + 0.09);
