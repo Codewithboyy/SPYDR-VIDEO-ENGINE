@@ -877,12 +877,15 @@ export function createStoryEngine({
       rig.userData.storyId = id;
       rig.userData.selectableRoot = true;
 
-      const [x = 0, y = 0, z = 0] = a.position || [0, 0, 0];
-      const rotY = Number(a.rotationY ?? 0);
+      const defaultPosition = Array.isArray(a.defaultPosition) ? a.defaultPosition : a.position;
+      const [x = 0, y = 0, z = 0] = defaultPosition || [0, 0, 0];
+      const rotY = Number(a.defaultRotationY ?? a.rotationY ?? 0);
       const sc = Number(a.scale ?? 1);
 
       rig.position.set(x, y, z);
       rig.rotation.y = rotY;
+      rig.userData.defaultPosition = new THREE.Vector3(x, y, z);
+      rig.userData.defaultRotationY = rotY;
       rig.scale.set(sc, sc, sc);
       rig.userData.storyAnim = 'idle';
 
