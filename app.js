@@ -1888,6 +1888,11 @@ function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
+
+  // The export renderer owns the GPU while recording. Keep this RAF alive,
+  // but suspend editor simulation, culling, controls, and preview rendering.
+  if (isExporting || document.body.classList.contains('spydr-exporting')) return;
+
   if (playing && !isExporting) {
     elapsed += dt;
     if (elapsed >= duration) {
