@@ -19,7 +19,7 @@ scene.fog = new THREE.Fog('#91b9dc', 18, 48);
 
 const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
 camera.position.set(7, 6, 9);
-const exportCamera = new THREE.PerspectiveCamera(35, 9 / 16, 0.1, 100);
+const exportCamera = new THREE.PerspectiveCamera(58, 9 / 16, 0.1, 100);
 const baseExportPos = new THREE.Vector3(0, 2.9, 7.2);
 const baseExportTarget = new THREE.Vector3(0, 1.28, 0);
 exportCamera.position.copy(baseExportPos);
@@ -1397,9 +1397,9 @@ let transitionStyle = 'cut';
 let currentEnvironment = 'town';
 let currentCameraPreset = 'threequarter';
 let cameraMotion = 'static';
-let exportFov = 35;
+let exportFov = 58;
 let sunElevation = 52;
-let exportFps = 24;
+let exportFps = 30;
 let bitrateMode = 'balanced';
 let loopPreview = false;
 let quality = 0.75;
@@ -1430,8 +1430,8 @@ function syncLoopUI() {
 }
 
 function getTargetBitrate() {
-  if (exportW === 1080) return bitrateMode === 'high' ? 16000000 : 11000000;
-  return bitrateMode === 'high' ? 10500000 : 7000000;
+  if (exportW === 1080) return bitrateMode === 'high' ? 20000000 : 16000000;
+  return bitrateMode === 'high' ? 14000000 : 11000000;
 }
 
 function getFadeAlpha(t) {
