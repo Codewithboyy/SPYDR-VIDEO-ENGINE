@@ -1442,35 +1442,40 @@ function getFadeAlpha(t) {
   return 0;
 }
 
+function getCaptionStyleConfig(style) {
+  const styles = {
+    bar: { background: 'rgba(11,16,32,0.94)', color: '#f8fafc', radius: '7px', shadow: 'none', border: '1px solid rgba(255,255,255,0.12)' },
+    pill: { background: 'linear-gradient(100deg,rgba(124,58,237,0.96),rgba(219,39,119,0.96))', color: '#ffffff', radius: '999px', shadow: '0 5px 18px rgba(0,0,0,0.24)', border: '1px solid rgba(255,255,255,0.2)' },
+    outline: { background: 'transparent', color: '#ffffff', radius: '0', shadow: '0 2px 7px rgba(0,0,0,1),0 0 2px #000', border: 'none' },
+    minimal: { background: 'rgba(255,255,255,0.96)', color: '#0f172a', radius: '6px', shadow: '0 3px 12px rgba(0,0,0,0.18)', border: 'none' },
+    glass: { background: 'rgba(15,23,42,0.58)', color: '#ffffff', radius: '12px', shadow: '0 5px 20px rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.38)' },
+    gradient: { background: 'linear-gradient(100deg,rgba(15,23,42,0.96),rgba(30,64,175,0.92))', color: '#ffffff', radius: '8px', shadow: '0 4px 14px rgba(0,0,0,0.24)', border: '1px solid rgba(147,197,253,0.5)' },
+    yellow: { background: 'rgba(250,204,21,0.97)', color: '#111827', radius: '5px', shadow: '0 3px 12px rgba(0,0,0,0.25)', border: 'none' },
+    comic: { background: '#ffffff', color: '#111827', radius: '4px', shadow: '3px 4px 0 #111827', border: '3px solid #111827' }
+  };
+  return styles[style] || styles.bar;
+}
+
+window.__SPYDR_CAPTION_STYLE_CONFIG__ = getCaptionStyleConfig;
+
 function syncCaptionUI() {
   const text = currentCaption.trim();
   captionOverlay.textContent = text;
   captionOverlay.style.display = text ? 'block' : 'none';
   captionOverlay.style.top = captionPos === 'top' ? '46px' : (captionPos === 'center' ? '46%' : 'auto');
   captionOverlay.style.bottom = captionPos === 'bottom' ? '10px' : 'auto';
-  if (captionStyle === 'pill') {
-    captionOverlay.style.background = 'linear-gradient(90deg, rgba(124,58,237,0.92), rgba(219,39,119,0.92))';
-    captionOverlay.style.color = '#ffffff';
-    captionOverlay.style.borderRadius = '999px';
-    captionOverlay.style.textShadow = 'none';
-  } else if (captionStyle === 'outline') {
-    captionOverlay.style.background = 'transparent';
-    captionOverlay.style.color = '#ffffff';
-    captionOverlay.style.borderRadius = '0';
-    captionOverlay.style.textShadow = '0 2px 6px rgba(0,0,0,0.95), 0 0 2px rgba(0,0,0,1)';
-  } else if (captionStyle === 'minimal') {
-    captionOverlay.style.background = 'rgba(255,255,255,0.82)';
-    captionOverlay.style.color = '#0f172a';
-    captionOverlay.style.borderRadius = '6px';
-    captionOverlay.style.textShadow = 'none';
-  } else {
-    captionOverlay.style.background = 'rgba(11,16,32,0.82)';
-    captionOverlay.style.color = '#f8fafc';
-    captionOverlay.style.borderRadius = '5px';
-    captionOverlay.style.textShadow = 'none';
-  }
+  const style = getCaptionStyleConfig(captionStyle);
+  captionOverlay.style.background = style.background;
+  captionOverlay.style.color = style.color;
+  captionOverlay.style.borderRadius = style.radius;
+  captionOverlay.style.textShadow = style.shadow;
+  captionOverlay.style.border = style.border;
+  captionOverlay.style.padding = captionStyle === 'outline' ? '5px 2px' : '10px 16px';
+  captionOverlay.style.fontWeight = captionStyle === 'comic' || captionStyle === 'yellow' ? '900' : '800';
+  captionOverlay.style.letterSpacing = captionStyle === 'comic' ? '0.3px' : '0';
+  captionOverlay.style.opacity = '1';
   const alpha = getFadeAlpha(elapsed);
-  captionOverlay.style.opacity = String(Math.max(0.15, 1 - alpha));
+  captionOverlay.style.opacity = String(Math.max(0.72, 1 - alpha * 0.28));
 }
 
 function getCaptionBoxY(scale, boxH) {
@@ -1511,11 +1516,29 @@ function renderExportFrame() {
       compositeCtx.strokeText(text, exportW / 2, boxY + boxH / 2, maxW);
       compositeCtx.fillStyle = '#ffffff';
     } else if (captionStyle === 'minimal') {
-      compositeCtx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      compositeCtx.fillStyle = 'rgba(255, 255, 255, 0.96)';
       compositeCtx.fillRect(boxX, boxY, boxW, boxH);
       compositeCtx.fillStyle = '#0f172a';
+    } else if (captionStyle === 'glass') {
+      compositeCtx.fillStyle = 'rgba(15,23,42,0.72)';
+      compositeCtx.beginPath(); compositeCtx.roundRect(boxX, boxY, boxW, boxH, 14 * scale); compositeCtx.fill();
+      compositeCtx.strokeStyle = 'rgba(255,255,255,0.5)'; compositeCtx.lineWidth = 2 * scale; compositeCtx.stroke();
+      compositeCtx.fillStyle = '#ffffff';
+    } else if (captionStyle === 'gradient') {
+      const grad = compositeCtx.createLinearGradient(boxX, boxY, boxX + boxW, boxY);
+      grad.addColorStop(0, 'rgba(15,23,42,0.98)'); grad.addColorStop(1, 'rgba(30,64,175,0.96)');
+      compositeCtx.fillStyle = grad; compositeCtx.beginPath(); compositeCtx.roundRect(boxX, boxY, boxW, boxH, 8 * scale); compositeCtx.fill();
+      compositeCtx.fillStyle = '#ffffff';
+    } else if (captionStyle === 'yellow') {
+      compositeCtx.fillStyle = 'rgba(250,204,21,0.98)';
+      compositeCtx.fillRect(boxX, boxY, boxW, boxH);
+      compositeCtx.fillStyle = '#111827';
+    } else if (captionStyle === 'comic') {
+      compositeCtx.fillStyle = '#ffffff'; compositeCtx.strokeStyle = '#111827'; compositeCtx.lineWidth = 4 * scale;
+      compositeCtx.fillRect(boxX, boxY, boxW, boxH); compositeCtx.strokeRect(boxX, boxY, boxW, boxH);
+      compositeCtx.fillStyle = '#111827';
     } else {
-      compositeCtx.fillStyle = 'rgba(11, 16, 32, 0.78)';
+      compositeCtx.fillStyle = 'rgba(11, 16, 32, 0.96)';
       compositeCtx.fillRect(boxX, boxY, boxW, boxH);
       compositeCtx.fillStyle = '#f8fafc';
     }
@@ -1918,7 +1941,7 @@ document.querySelector('#addShotBtn').addEventListener('click', () => { shots.pu
 playShotsBtn.addEventListener('click', () => { if (!shots.length || isExporting) return; reelIndex = 0; playingReel = true; playing = true; playBtn.textContent = 'Ⅱ Pause'; applyShotSnapshot(shots[0], true); });
 captionInput.addEventListener('input', e => { currentCaption = e.target.value.slice(0, 60); syncCaptionUI(); saveAutosave(); });
 captionPosSelect.addEventListener('change', e => { captionPos = ['top', 'center', 'bottom'].includes(e.target.value) ? e.target.value : 'bottom'; syncCaptionUI(); saveAutosave(); });
-document.querySelector('#captionStyle')?.addEventListener('change', e => { captionStyle = ['bar', 'pill', 'outline', 'minimal'].includes(e.target.value) ? e.target.value : 'bar'; syncCaptionUI(); saveAutosave(); });
+document.querySelector('#captionStyle')?.addEventListener('change', e => { captionStyle = ['bar', 'pill', 'outline', 'minimal', 'glass', 'gradient', 'yellow', 'comic'].includes(e.target.value) ? e.target.value : 'bar'; syncCaptionUI(); saveAutosave(); });
 transitionSelect.addEventListener('change', e => { transitionStyle = e.target.value === 'fade' ? 'fade' : 'cut'; syncCaptionUI(); saveAutosave(); });
 exportResSelect.addEventListener('change', e => { setExportResolution(e.target.value); saveAutosave(); });
 exportFpsSelect.addEventListener('change', e => { exportFps = Number(e.target.value) === 30 ? 30 : 24; saveAutosave(); });

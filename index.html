@@ -188,6 +188,10 @@
             <option value="pill">Neon pill</option>
             <option value="outline">Bold outline</option>
             <option value="minimal">Minimal</option>
+            <option value="glass">Frosted glass</option>
+            <option value="gradient">Cinematic gradient</option>
+            <option value="yellow">Bold yellow subtitle</option>
+            <option value="comic">Comic pop</option>
           </select>
         </label>
         <label class="range-label">Position X <span id="positionXValue">0.0</span></label>
@@ -704,10 +708,20 @@ window.addEventListener('DOMContentLoaded', () => {
           captionOverlay.style.lineHeight = '1.35';
           captionOverlay.style.letterSpacing = '0';
           captionOverlay.style.color = '#ffffff';
-          captionOverlay.style.background = 'rgba(0,0,0,0.72)';
-          captionOverlay.style.padding = '9px 12px';
-          captionOverlay.style.borderRadius = '9px';
-          captionOverlay.style.textShadow = '0 1px 3px #000';
+          captionOverlay.style.background = 'rgba(11,16,32,0.94)';
+          captionOverlay.style.padding = '10px 16px';
+          captionOverlay.style.borderRadius = '7px';
+          captionOverlay.style.textShadow = 'none';
+          const selectedStyle = document.querySelector('#captionStyle')?.value || 'bar';
+          const styleConfig = window.__SPYDR_CAPTION_STYLE_CONFIG__?.(selectedStyle);
+          if (styleConfig) {
+            captionOverlay.style.background = styleConfig.background;
+            captionOverlay.style.color = styleConfig.color;
+            captionOverlay.style.borderRadius = styleConfig.radius;
+            captionOverlay.style.textShadow = styleConfig.shadow;
+            captionOverlay.style.border = styleConfig.border;
+          }
+          captionOverlay.style.opacity = '1';
           updateCaptionPosition();
         }
         const capInput = document.querySelector('#captionInput');
