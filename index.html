@@ -342,7 +342,7 @@
   <div class="section-heading">
     <div>
       <b>SPYDR STORY DIRECTOR</b>
-      <small>3D storytelling · Cinematic sequencing · Audio production</small>
+      <small>3D storytelling · Cinematic sequencing · Optional narration</small>
     </div>
     <span class="muted">STORY STUDIO</span>
   </div>
@@ -388,14 +388,14 @@
 
     <!-- AUDIO -->
     <section class="panel">
-      <b>NARRATION & AUDIO</b>
-      <label for="storyNarrationFile">Narration audio</label>
+      <b>OPTIONAL NARRATION</b>
+      <label for="storyNarrationFile">Add narration (optional)</label>
       <input type="file"
         id="storyNarrationFile"
         accept="audio/*,.mp3,.m4a,.wav,.ogg">
 
       <div class="hint">
-        Select an audio recording to include in the full-story export.
+        Audio is optional. Export works with or without a narration file.
       </div>
     </section>
 
@@ -411,7 +411,7 @@
 
       <div class="timeline-actions">
         <button type="button" id="storyExportBtn" class="export">
-          Export Full Story + Audio
+          Export Full Story
         </button>
         <button type="button" id="storyExportCancelBtn"
                 class="secondary" disabled>
@@ -529,13 +529,15 @@ window.addEventListener('DOMContentLoaded', () => {
           <button type="button" id="storyStopBtn">Pause</button>
           <button type="button" id="storySaveBtn">Export JSON</button>
         </div>
-        <input type="file" id="storyNarrationFile" accept="audio/*,.mp3,.m4a,.wav,.ogg" aria-label="Choose narration audio" />
+        <label for="storyNarrationFile" style="font-size:12px;color:#cbd5e1;">Narration audio (optional)</label>
+        <input type="file" id="storyNarrationFile" accept="audio/*,.mp3,.m4a,.wav,.ogg" aria-label="Optional narration audio" />
+        <div style="font-size:11px;color:#94a3b8;">You can export the story without adding audio.</div>
         <select id="storyExportResolution" style="width:100%;background:#020617;color:#e2e8f0;padding:7px;border:1px solid #334155;border-radius:6px;">
           <option value="720">720p vertical</option>
           <option value="1080">1080p vertical</option>
         </select>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-          <button type="button" id="storyExportBtn">Export Full Story + Audio</button>
+          <button type="button" id="storyExportBtn">Export Full Story</button>
           <button type="button" id="storyExportCancelBtn" disabled>Cancel Export</button>
         </div>
         <input type="range" id="storyScrub" min="0" max="66" step="0.1" value="0" />
@@ -812,11 +814,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const file = narrationFileEl.files?.[0];
       const total = engine.getTotalDuration();
       if (storyRecorder || !total) return;
-      if (!file) {
-        statusEl.textContent = 'Choose your narration audio file first.';
-        return;
-      }
-      if (!ctx.renderer.domElement.captureStream || !window.MediaRecorder) {
+            if (!ctx.renderer.domElement.captureStream || !window.MediaRecorder) {
         statusEl.textContent = 'Canvas recording is not supported by this browser.';
         return;
       }
@@ -855,18 +853,20 @@ window.addEventListener('DOMContentLoaded', () => {
         ctx.renderer.render(ctx.scene, ctx.camera);
 
         stream = canvas.captureStream(fps);
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) throw new Error('Web Audio is unavailable.');
-        audioContext = new AC();
-        const destination = audioContext.createMediaStreamDestination();
-        audio = new Audio();
-        audio.preload = 'auto';
-        audioUrl = URL.createObjectURL(file);
-        audio.src = audioUrl;
-        const source = audioContext.createMediaElementSource(audio);
-        source.connect(destination);
-        stream.addTrack(destination.stream.getAudioTracks()[0]);
-        await audioContext.resume();
+        if (file) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) throw new Error('Web Audio is unavailable for narration playback.');
+          audioContext = new AC();
+          const destination = audioContext.createMediaStreamDestination();
+          audio = new Audio();
+          audio.preload = 'auto';
+          audioUrl = URL.createObjectURL(file);
+          audio.src = audioUrl;
+          const source = audioContext.createMediaElementSource(audio);
+          source.connect(destination);
+          stream.addTrack(destination.stream.getAudioTracks()[0]);
+          await audioContext.resume();
+        }
 
         const mime = [
           'video/webm;codecs=vp9,opus',
@@ -893,8 +893,8 @@ window.addEventListener('DOMContentLoaded', () => {
         });
 
         recorder.start(250);
-        await audio.play();
-        statusEl.textContent = 'Recording full story...';
+        if (audio) await audio.play();
+        statusEl.textContent = file ? 'Recording full story with narration...' : 'Recording full story without audio...';
 
         let start = performance.now();
         let previous = start;
@@ -922,7 +922,7 @@ window.addEventListener('DOMContentLoaded', () => {
           const url = URL.createObjectURL(blob);
           const link = document.createElement('a');
           link.href = url;
-          link.download = 'spydr-full-story-with-narration.webm';
+          link.download = file ? 'spydr-full-story-with-narration.webm' : 'spydr-full-story.webm';
           link.click();
           setTimeout(() => URL.revokeObjectURL(url), 10000);
           statusEl.textContent =
