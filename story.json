@@ -374,7 +374,13 @@
           "leftShoe": "#252525",
           "rightShoe": "#252525"
         }
-      }
+      },
+      "defaultPosition": [
+        -3,
+        0,
+        1
+      ],
+      "defaultRotationY": 0
     },
     {
       "id": "rich",
@@ -407,7 +413,13 @@
           "leftShoe": "#111111",
           "rightShoe": "#111111"
         }
-      }
+      },
+      "defaultPosition": [
+        3,
+        0,
+        -1
+      ],
+      "defaultRotationY": 0
     },
     {
       "id": "officer",
@@ -440,7 +452,13 @@
           "leftShoe": "#111111",
           "rightShoe": "#111111"
         }
-      }
+      },
+      "defaultPosition": [
+        5,
+        0,
+        2
+      ],
+      "defaultRotationY": 0
     },
     {
       "id": "dog",
@@ -463,7 +481,13 @@
         },
         "darkColor": "#70421F"
       },
-      "species": "dog"
+      "species": "dog",
+      "defaultPosition": [
+        -5,
+        0,
+        -2
+      ],
+      "defaultRotationY": 0
     },
     {
       "id": "puppy",
@@ -486,7 +510,13 @@
         },
         "darkColor": "#70421F"
       },
-      "species": "dog"
+      "species": "dog",
+      "defaultPosition": [
+        5,
+        0,
+        -4
+      ],
+      "defaultRotationY": 3.141592653589793
     }
   ],
   "shots": [
