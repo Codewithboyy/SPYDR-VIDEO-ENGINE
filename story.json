@@ -445,7 +445,7 @@
     {
       "id": "dog",
       "name": "Golden Dog",
-      "kind": "rig",
+      "kind": "dog",
       "position": [
         -5,
         0,
@@ -454,59 +454,39 @@
       "rotationY": 0,
       "scale": 1,
       "body": {
-        "rigType": "r6",
+        "rigType": "dog",
         "finish": "plastic",
         "face": "smile",
-        "proportions": {
-          "headScale": 1,
-          "torsoScale": 1,
-          "armScale": 1,
-          "legScale": 1
-        },
         "parts": {
-          "head": "#FFD34E",
-          "torso": "#B87935",
-          "leftArm": "#B87935",
-          "rightArm": "#B87935",
-          "leftLeg": "#75451F",
-          "rightLeg": "#75451F",
-          "leftShoe": "#382315",
-          "rightShoe": "#382315"
-        }
-      }
+          "head": "#D99A42",
+          "torso": "#D99A42"
+        },
+        "darkColor": "#70421F"
+      },
+      "species": "dog"
     },
     {
       "id": "puppy",
       "name": "Tiny Puppy",
-      "kind": "rig",
+      "kind": "dog",
       "position": [
         5,
         0,
         -4
       ],
-      "rotationY": 0,
-      "scale": 1,
+      "rotationY": 3.141592653589793,
+      "scale": 0.68,
       "body": {
-        "rigType": "r6",
+        "rigType": "dog",
         "finish": "plastic",
         "face": "smile",
-        "proportions": {
-          "headScale": 1,
-          "torsoScale": 1,
-          "armScale": 1,
-          "legScale": 1
-        },
         "parts": {
-          "head": "#FFD34E",
-          "torso": "#E8B978",
-          "leftArm": "#E8B978",
-          "rightArm": "#E8B978",
-          "leftLeg": "#A86D3D",
-          "rightLeg": "#A86D3D",
-          "leftShoe": "#59391F",
-          "rightShoe": "#59391F"
-        }
-      }
+          "head": "#D99A42",
+          "torso": "#D99A42"
+        },
+        "darkColor": "#70421F"
+      },
+      "species": "dog"
     }
   ],
   "shots": [
@@ -1316,7 +1296,7 @@
         "type": "cut",
         "duration": 0.2
       },
-      "caption": "THE END \u2014 Sharing is better!",
+      "caption": "THE END — Sharing is better!",
       "narration": "And that is how a simple pizza turned into an unforgettable park adventure. Noob learned that sharing can make everyone happy. Even a tiny puppy!",
       "dialogue": [
         {
