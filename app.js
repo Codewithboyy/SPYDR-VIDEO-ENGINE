@@ -1387,6 +1387,8 @@ function applyFinish(style) {
 }
 
 let currentAnimation = 'idle';
+let animationSpeed = 1.0;
+const customHandPose = { leftX: 0, leftZ: 0, rightX: 0, rightZ: 0 };
 let finishStyle = 'matte';
 let currentCaption = '';
 let captionPos = 'bottom';
@@ -1558,17 +1560,18 @@ function updateExportCamera(t) {
 }
 
 function applyAnimation(t) {
+  const motionTime = t * animationSpeed;
   const moving = currentAnimation === 'walk' || currentAnimation === 'run' || currentAnimation === 'sneak';
   const running = currentAnimation === 'run';
   const sneaking = currentAnimation === 'sneak';
   const sitting = currentAnimation === 'sit';
   const celebrating = currentAnimation === 'celebrate';
 
-  const angularSpeed = running ? 1.15 : (sneaking ? 0.36 : 0.62);
+  const angularSpeed = running ? 2.2 : (sneaking ? 0.55 : 1.15);
   const loopRadius = running ? 1.05 : (sneaking ? 0.55 : 0.75);
-  const strideHz = running ? 2.5 : (sneaking ? 1.0 : 1.55);
-  const phase = t * Math.PI * 2 * strideHz;
-  const angle = t * angularSpeed;
+  const strideHz = running ? 3.2 : (sneaking ? 1.1 : 2.1);
+  const phase = motionTime * Math.PI * 2 * strideHz;
+  const angle = motionTime * angularSpeed;
 
   let px = basePosition.x;
   let pz = basePosition.z;
@@ -1580,14 +1583,14 @@ function applyAnimation(t) {
     const vz = -Math.sin(angle);
     heading = Math.atan2(vx, vz);
   } else if (currentAnimation === 'dance') {
-    heading = Math.sin(t * 3.2) * 0.35;
+    heading = Math.sin(motionTime * 3.2) * 0.35;
   } else if (celebrating) {
-    heading = Math.sin(t * 2.1) * 0.18;
+    heading = Math.sin(motionTime * 2.1) * 0.18;
   }
 
   let py = 0;
-  if (currentAnimation === 'jump') py = Math.max(0, Math.sin(t * Math.PI * 1.1)) * 0.9;
-  else if (celebrating) py = Math.abs(Math.sin(t * Math.PI * 2.4)) * 0.42;
+  if (currentAnimation === 'jump') py = Math.max(0, Math.sin(motionTime * Math.PI * 1.1)) * 0.9;
+  else if (celebrating) py = Math.abs(Math.sin(motionTime * Math.PI * 2.4)) * 0.42;
   else if (sitting) py = -0.34;
   else if (moving) py = (sneaking ? -0.14 : 0) + Math.abs(Math.sin(phase)) * (running ? 0.075 : (sneaking ? 0.025 : 0.045));
 
@@ -1595,41 +1598,48 @@ function applyAnimation(t) {
   character.rotation.y = heading;
 
   // Subtle idle breathing pulse
-  const breathe = Math.sin(t * 2.2) * 0.015;
+  const breathe = Math.sin(motionTime * 2.2) * 0.015;
   torso.scale.set(1 + breathe * 0.6, 1 + breathe, 1 + breathe * 0.6);
 
-  torso.rotation.x = running ? 0.14 : (sneaking ? 0.24 : (currentAnimation === 'jump' ? -0.08 : (celebrating ? -0.06 : Math.sin(t * 1.7) * 0.012)));
-  torso.rotation.z = moving ? Math.sin(phase) * 0.018 : Math.sin(t * 1.25) * 0.012;
+  torso.rotation.x = running ? 0.14 : (sneaking ? 0.24 : (currentAnimation === 'jump' ? -0.08 : (celebrating ? -0.06 : Math.sin(motionTime * 1.7) * 0.012)));
+  torso.rotation.z = moving ? Math.sin(phase) * 0.018 : Math.sin(motionTime * 1.25) * 0.012;
 
   const strideAmp = running ? 0.92 : (sneaking ? 0.38 : 0.58);
   const armAmp = running ? 0.8 : (sneaking ? 0.3 : 0.48);
   legs.forEach(({ pivot, side }) => {
     if (moving) pivot.rotation.x = Math.sin(phase + (side === 1 ? Math.PI : 0)) * strideAmp;
-    else if (currentAnimation === 'dance') pivot.rotation.x = Math.sin(t * 6.4 + side) * 0.25;
+    else if (currentAnimation === 'dance') pivot.rotation.x = Math.sin(motionTime * 6.4 + side) * 0.25;
     else if (sitting) pivot.rotation.x = -1.35;
-    else if (celebrating) pivot.rotation.x = Math.sin(t * 7.5 + side * Math.PI) * 0.18;
+    else if (celebrating) pivot.rotation.x = Math.sin(motionTime * 7.5 + side * Math.PI) * 0.18;
     else pivot.rotation.x = 0;
   });
 
   arms.forEach(({ pivot, side }) => {
     if (moving) { pivot.rotation.x = -Math.sin(phase + (side === 1 ? Math.PI : 0)) * armAmp; pivot.rotation.z = 0; }
-    else if (currentAnimation === 'wave' && side === 1) { pivot.rotation.x = -2.45; pivot.rotation.z = Math.sin(t * 9) * 0.32; }
-    else if (currentAnimation === 'dance') { pivot.rotation.x = -1.1 + Math.cos(t * 6.4 + side * Math.PI) * 0.55; pivot.rotation.z = side * 0.28; }
-    else if (celebrating) { pivot.rotation.x = -2.65 + Math.sin(t * 8.5 + side) * 0.22; pivot.rotation.z = side * 0.32; }
+    else if (currentAnimation === 'wave' && side === 1) { pivot.rotation.x = -2.45; pivot.rotation.z = Math.sin(motionTime * 9) * 0.32; }
+    else if (currentAnimation === 'dance') { pivot.rotation.x = -1.1 + Math.cos(motionTime * 6.4 + side * Math.PI) * 0.55; pivot.rotation.z = side * 0.28; }
+    else if (celebrating) { pivot.rotation.x = -2.65 + Math.sin(motionTime * 8.5 + side) * 0.22; pivot.rotation.z = side * 0.32; }
     else if (sitting) { pivot.rotation.x = -0.35; pivot.rotation.z = side * 0.12; }
-    else { pivot.rotation.x = currentAnimation === 'idle' ? Math.sin(t * 1.8) * 0.035 : 0; pivot.rotation.z = 0; }
+    else { pivot.rotation.x = currentAnimation === 'idle' ? Math.sin(motionTime * 1.8) * 0.035 : 0; pivot.rotation.z = 0; }
+  });
+
+  arms.forEach(({ pivot, side }) => {
+    const lift = side < 0 ? customHandPose.leftX : customHandPose.rightX;
+    const spread = side < 0 ? customHandPose.leftZ : customHandPose.rightZ;
+    pivot.rotation.x += THREE.MathUtils.degToRad(lift);
+    pivot.rotation.z += THREE.MathUtils.degToRad(spread);
   });
 
   // Flowing cape sway during movement or wind
   if (accCape.visible) {
     const baseSway = running ? 0.58 : (moving ? 0.3 : (currentAnimation === 'jump' ? 0.45 : 0.08));
-    accCape.rotation.x = baseSway + Math.sin(t * (running ? 11 : 4.2)) * (running ? 0.18 : 0.06);
+    accCape.rotation.x = baseSway + Math.sin(motionTime * (running ? 11 : 4.2)) * (running ? 0.18 : 0.06);
   }
 
-  head.rotation.y = moving ? (sneaking ? Math.sin(t * 2.1) * 0.22 : 0) : Math.sin(t * 1.1) * 0.06;
-  head.rotation.z = (currentAnimation === 'dance' || celebrating) ? Math.sin(t * 3.2) * 0.12 : 0;
+  head.rotation.y = moving ? (sneaking ? Math.sin(motionTime * 2.1) * 0.22 : 0) : Math.sin(motionTime * 1.1) * 0.06;
+  head.rotation.z = (currentAnimation === 'dance' || celebrating) ? Math.sin(motionTime * 3.2) * 0.12 : 0;
   const exprSet = faceTextures[faceExpression] || faceTextures.happy;
-  const blinkCycle = t % 3.6;
+  const blinkCycle = motionTime % 3.6;
   faceMat.map = blinkCycle > 3.45 ? exprSet.blink : exprSet.open;
 
   shadow.position.x = character.position.x; shadow.position.z = character.position.z;
@@ -1685,6 +1695,8 @@ function getShotSnapshot() {
     hairColor: `#${materials.hair.color.getHexString()}`,
     shoeColor: `#${materials.shoe.color.getHexString()}`,
     faceExpression,
+    animationSpeed,
+    handPose: { ...customHandPose },
     accessories: { ...accessories },
     finishStyle,
     animation: currentAnimation, caption: currentCaption, captionPos, captionStyle, transitionStyle,
@@ -1723,6 +1735,12 @@ function applyShotSnapshot(state, resetElapsed = false) {
   }
   syncAccessoriesUI();
   currentAnimation = state.animation || 'idle';
+  animationSpeed = THREE.MathUtils.clamp(Number(state.animationSpeed ?? 1), 0.5, 2.0);
+  const pose = state.handPose || {};
+  customHandPose.leftX = THREE.MathUtils.clamp(Number(pose.leftX) || 0, -120, 120);
+  customHandPose.leftZ = THREE.MathUtils.clamp(Number(pose.leftZ) || 0, -90, 90);
+  customHandPose.rightX = THREE.MathUtils.clamp(Number(pose.rightX) || 0, -120, 120);
+  customHandPose.rightZ = THREE.MathUtils.clamp(Number(pose.rightZ) || 0, -90, 90);
   currentCaption = typeof state.caption === 'string' ? state.caption.slice(0, 60) : '';
   captionPos = ['top', 'center', 'bottom'].includes(state.captionPos) ? state.captionPos : 'bottom';
   captionStyle = ['bar', 'pill', 'outline', 'minimal'].includes(state.captionStyle) ? state.captionStyle : 'bar';
@@ -1755,6 +1773,12 @@ function applyShotSnapshot(state, resetElapsed = false) {
   document.querySelector('#finishStyle').value = finishStyle;
   const exprEl = document.querySelector('#faceExpression'); if (exprEl) exprEl.value = faceExpression;
   document.querySelector('#animation').value = currentAnimation;
+  document.querySelector('#animationSpeed').value = String(animationSpeed);
+  document.querySelector('#animationSpeedValue').textContent = `${animationSpeed.toFixed(2)}×`;
+  for (const [id, key] of [['#leftHandLift','leftX'],['#leftHandSpread','leftZ'],['#rightHandLift','rightX'],['#rightHandSpread','rightZ']]) {
+    const el = document.querySelector(id); if (el) el.value = String(customHandPose[key]);
+    const valueEl = document.querySelector(`${id}Value`); if (valueEl) valueEl.textContent = `${Math.round(customHandPose[key])}°`;
+  }
   captionInput.value = currentCaption;
   captionPosSelect.value = captionPos;
   const capStyleEl = document.querySelector('#captionStyle'); if (capStyleEl) capStyleEl.value = captionStyle;
@@ -1900,6 +1924,18 @@ exportResSelect.addEventListener('change', e => { setExportResolution(e.target.v
 exportFpsSelect.addEventListener('change', e => { exportFps = Number(e.target.value) === 30 ? 30 : 24; saveAutosave(); });
 bitrateSelect.addEventListener('change', e => { bitrateMode = e.target.value === 'high' ? 'high' : 'balanced'; saveAutosave(); });
 document.querySelector('#animation').addEventListener('change', e => { currentAnimation = e.target.value; applyAnimation(elapsed); saveAutosave(); });
+document.querySelector('#animationSpeed')?.addEventListener('input', e => {
+  animationSpeed = THREE.MathUtils.clamp(Number(e.target.value) || 1, 0.5, 2);
+  document.querySelector('#animationSpeedValue').textContent = `${animationSpeed.toFixed(2)}×`;
+  applyAnimation(elapsed); saveAutosave();
+});
+for (const [id, key] of [['#leftHandLift','leftX'],['#leftHandSpread','leftZ'],['#rightHandLift','rightX'],['#rightHandSpread','rightZ']]) {
+  document.querySelector(id)?.addEventListener('input', e => {
+    customHandPose[key] = Number(e.target.value) || 0;
+    document.querySelector(`${id}Value`).textContent = `${Math.round(customHandPose[key])}°`;
+    applyAnimation(elapsed); saveAutosave();
+  });
+}
 document.querySelector('#shirtColor').addEventListener('input', e => { materials.blue.color.set(e.target.value); saveAutosave(); });
 document.querySelector('#pantsColor').addEventListener('input', e => { materials.green.color.set(e.target.value); saveAutosave(); });
 document.querySelector('#skinColor').addEventListener('input', e => { materials.yellow.color.set(e.target.value); saveAutosave(); });
