@@ -36,13 +36,14 @@ select{min-width:0;background:#17243a;color:#e5edf8;border:1px solid #334761;bor
   <div id="row"><button id="openAudio">Add Narration (optional)</button><select id="captionStyle" aria-label="Caption style"><option value="bar">Dark bar</option><option value="pill">Neon pill</option><option value="outline">Outline</option><option value="minimal">Minimal</option><option value="glass">Glass</option><option value="gradient">Gradient</option><option value="yellow">Yellow</option><option value="comic">Comic</option></select><select id="captionPos" aria-label="Caption position"><option value="bottom">Caption bottom</option><option value="center">Caption center</option><option value="top">Caption top</option></select></div>
   <div id="exportProgress"><span></span></div>
   <div id="status">Loading story.json…</div>
-  <div class="small">Standalone renderer builds the story's environment, lighting, ground, props, characters, accessories and weather from story.json. Editor systems are not loaded.</div>
+  <div class="small">Standalone renderer loads the full SPYDR town environment from the editor, plus story JSON lighting, weather, props, characters, accessories and actions. Editor controls and simulation are not loaded.</div>
   <input id="file" type="file" accept="application/json,.json"><input id="audio" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg">
 </section>
 <script type="module">
 import * as THREE from 'three';
 import { createStoryEngine } from './story-engine.js?spydr=standalone-20270101';
 import { createPhysicsWorld } from './physics.js';
+import { createSpydrTownEnvironment } from './town-environment.js';
 
 const stage=document.querySelector('#stage');
 const statusEl=document.querySelector('#status');
@@ -67,13 +68,20 @@ renderer.toneMappingExposure=1.05;
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 stage.appendChild(renderer.domElement);
-const physics=createPhysicsWorld({groundY:0,groundSize:100});
+const physics=createPhysicsWorld({groundY:0,groundSize:180});
+// Match the editor's large grassy base so the town remains grounded beyond the story's local baseplate.
+const townGround=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({color:'#55a66a',roughness:1}));
+townGround.rotation.x=-Math.PI/2;townGround.position.y=-0.22;townGround.receiveShadow=true;scene.add(townGround);
 const engine=createStoryEngine({
  scene,camera,physics,
  onCaption:text=>{captionEl.textContent=String(text||'');},
  onShotChange:shot=>{if(shot)statusEl.textContent='Now playing: '+(shot.id||'Story shot');},
  onStatus:msg=>{statusEl.textContent=msg;}
 });
+// Reuse the actual editor town construction: roads, sidewalks, crosswalks, buildings,
+// clock tower, skyline, café, plaza/fountain, street props, vehicles, trees and clouds.
+const townEnvironment=createSpydrTownEnvironment(THREE,scene);
+townEnvironment.name='SPYDR Main Town Environment';
 let playing=false,lastTime=performance.now(),totalDuration=0,currentStoryData=null,exporting=false,cancelRequested=false,recorder=null;
 function resize(){
  const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
