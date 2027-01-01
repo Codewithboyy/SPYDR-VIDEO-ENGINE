@@ -551,6 +551,81 @@ window.addEventListener('DOMContentLoaded', () => {
     const scrubEl = document.querySelector('#storyScrub');
     const captionOverlay = document.querySelector('#captionOverlay');
     let narratorActive = false;
+    let activeStoryCaption = '';
+
+    function drawStoryExportCaption(ctx2d, rawText, width, height) {
+      const text = String(rawText || '').trim();
+      if (!text) return;
+      const selectedStyle = document.querySelector('#captionStyle')?.value || 'bar';
+      const position = document.querySelector('#captionPos')?.value || 'bottom';
+      const fontSize = 48;
+      const lineHeight = 62;
+      const maxTextWidth = width - 150;
+      ctx2d.save();
+      ctx2d.font = '800 ' + fontSize + 'px Inter, Roboto, Arial, sans-serif';
+      ctx2d.textAlign = 'center';
+      ctx2d.textBaseline = 'middle';
+
+      const words = text.split(/\\s+/);
+      const lines = [];
+      let line = '';
+      for (const word of words) {
+        const candidate = line ? line + ' ' + word : word;
+        if (line && ctx2d.measureText(candidate).width > maxTextWidth) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = candidate;
+        }
+      }
+      if (line) lines.push(line);
+      const visibleLines = lines.slice(0, 4);
+      const boxW = Math.min(width - 100, Math.max(300, Math.max(...visibleLines.map(v => ctx2d.measureText(v).width)) + 72));
+      const boxH = visibleLines.length * lineHeight + 34;
+      const x = (width - boxW) / 2;
+      const y = position === 'top' ? 110 : position === 'center'
+        ? (height - boxH) / 2 : height - boxH - 250;
+
+      let fill = 'rgba(11,16,32,0.94)';
+      let color = '#ffffff';
+      if (selectedStyle === 'minimal') { fill = 'rgba(255,255,255,0.96)'; color = '#0f172a'; }
+      else if (selectedStyle === 'yellow') { fill = 'rgba(250,204,21,0.98)'; color = '#111827'; }
+      else if (selectedStyle === 'comic') { fill = '#ffffff'; color = '#111827'; }
+      else if (selectedStyle === 'glass') fill = 'rgba(15,23,42,0.78)';
+      else if (selectedStyle === 'outline') fill = 'rgba(11,16,32,0.30)';
+      else if (selectedStyle === 'pill' || selectedStyle === 'gradient') {
+        const gradient = ctx2d.createLinearGradient(x, y, x + boxW, y);
+        if (selectedStyle === 'pill') {
+          gradient.addColorStop(0, 'rgba(124,58,237,0.96)');
+          gradient.addColorStop(1, 'rgba(219,39,119,0.96)');
+        } else {
+          gradient.addColorStop(0, 'rgba(15,23,42,0.98)');
+          gradient.addColorStop(1, 'rgba(30,64,175,0.96)');
+        }
+        fill = gradient;
+      }
+
+      ctx2d.fillStyle = fill;
+      ctx2d.beginPath();
+      ctx2d.roundRect(x, y, boxW, boxH, selectedStyle === 'pill' ? boxH / 2 : 18);
+      ctx2d.fill();
+      if (selectedStyle === 'glass' || selectedStyle === 'comic') {
+        ctx2d.strokeStyle = selectedStyle === 'comic' ? '#111827' : 'rgba(255,255,255,0.55)';
+        ctx2d.lineWidth = 4;
+        ctx2d.stroke();
+      }
+      ctx2d.fillStyle = color;
+      const firstY = y + 17 + lineHeight / 2;
+      visibleLines.forEach((item, index) => {
+        if (selectedStyle === 'outline') {
+          ctx2d.lineWidth = 5;
+          ctx2d.strokeStyle = 'rgba(11,16,32,0.98)';
+          ctx2d.strokeText(item, width / 2, firstY + index * lineHeight, maxTextWidth);
+        }
+        ctx2d.fillText(item, width / 2, firstY + index * lineHeight, maxTextWidth);
+      });
+      ctx2d.restore();
+    }
 
     function speakStoryShot(shot) {
       if (!narratorActive || !('speechSynthesis' in window) || !shot) return;
@@ -690,6 +765,7 @@ window.addEventListener('DOMContentLoaded', () => {
       selectableObjects: ctx.selectableObjects || [],
       physics: ctx.physics || null,
       onCaption: (txt) => {
+        activeStoryCaption = String(txt || '');
         captionEl.textContent = txt ? `Caption: ${txt}` : '';
         if (captionOverlay) {
           captionOverlay.textContent = txt || '';
@@ -824,7 +900,13 @@ window.addEventListener('DOMContentLoaded', () => {
       const width = 1080;
       const height = Math.round(width * 16 / 9);
       const fps = 60;
-      const canvas = ctx.renderer.domElement;
+      const sourceCanvas = ctx.renderer.domElement;
+      // A dedicated fixed-size canvas prevents mobile viewport resize events
+      // from changing the MediaRecorder stream's aspect ratio mid-export.
+      const captureCanvas = document.createElement('canvas');
+      captureCanvas.width = width;
+      captureCanvas.height = height;
+      const captureContext = captureCanvas.getContext('2d', { alpha: false });
       const viewport = document.querySelector('#viewport');
       const saved = {
         aspect: ctx.camera.aspect,
@@ -856,7 +938,7 @@ window.addEventListener('DOMContentLoaded', () => {
         engine.seek(0);
         ctx.renderer.render(ctx.scene, ctx.camera);
 
-        stream = canvas.captureStream(fps);
+        stream = captureCanvas.captureStream(fps);
         if (file) {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) throw new Error('Web Audio is unavailable for narration playback.');
@@ -923,6 +1005,9 @@ window.addEventListener('DOMContentLoaded', () => {
             ctx.camera.updateProjectionMatrix();
           }
           ctx.renderer.render(ctx.scene, ctx.camera);
+          captureContext.clearRect(0, 0, width, height);
+          captureContext.drawImage(sourceCanvas, 0, 0, width, height);
+          drawStoryExportCaption(captureContext, activeStoryCaption, width, height);
           if (scrubEl) scrubEl.value = String(t);
           statusEl.textContent =
             `Recording story · ${Math.round(t / total * 100)}% · ${t.toFixed(1)} / ${total.toFixed(1)}s`;
