@@ -1,50 +1,42 @@
 {
   "version": 2,
-  "title": "The Last Slice",
+  "title": "The Mystery Crate",
   "fps": 30,
   "resolution": {
     "width": 720,
     "height": 1280
   },
   "environment": {
-    "background": "#F6C77A",
+    "background": "#8EC5FC",
     "fog": {
       "enabled": true,
       "type": "linear",
-      "color": "#F3C98B",
-      "near": 24,
-      "far": 75
+      "color": "#B8D8F2",
+      "near": 22,
+      "far": 72
     },
     "lighting": {
       "ambient": {
-        "color": "#FFF2D8",
-        "intensity": 0.7
+        "color": "#FFFFFF",
+        "intensity": 0.65
       },
       "hemisphere": {
-        "sky": "#FDE4B2",
-        "ground": "#53634B",
+        "sky": "#D8F0FF",
+        "ground": "#4F6B54",
         "intensity": 0.6
       },
       "sun": {
-        "color": "#FFD18A",
-        "intensity": 1.5,
-        "position": [
-          10,
-          16,
-          8
-        ],
+        "color": "#FFF1C1",
+        "intensity": 1.65,
+        "position": [8, 15, 10],
         "castShadow": true
       }
     },
     "ground": {
       "enabled": true,
-      "kind": "stud_baseplate",
-      "size": [
-        40,
-        40
-      ],
-      "color": "#6B9655",
-      "studColor": "#82AD65",
+      "kind": "flat",
+      "size": [44, 44],
+      "color": "#55A66A",
       "y": 0
     },
     "weather": {
@@ -54,1368 +46,384 @@
   },
   "props": [
     {
-      "id": "pizza",
-      "name": "Whole Pepperoni Pizza",
-      "type": "cylinder",
-      "position": [
-        0,
-        0.16,
-        -1
-      ],
-      "size": [
-        1.8,
-        0.22,
-        1.8
-      ],
+      "id": "crate_pedestal",
+      "name": "Wooden Delivery Crate",
+      "type": "box",
+      "position": [0, 0.55, -2.2],
+      "rotation": [0, 0.18, 0],
+      "size": [1.2, 1.1, 1.2],
       "material": {
-        "color": "#D98B35",
-        "finish": "plastic",
-        "roughness": 0.7,
+        "color": "#B47A44",
+        "finish": "matte",
+        "roughness": 0.85,
+        "metalness": 0.05
+      },
+      "physics": { "castShadow": true, "receiveShadow": true, "dynamic": false, "mass": 0 }
+    },
+    {
+      "id": "crate_band",
+      "name": "Crate Rim",
+      "type": "box",
+      "position": [0, 1.14, -2.2],
+      "rotation": [0, 0.18, 0],
+      "size": [1.28, 0.12, 1.28],
+      "material": {
+        "color": "#7A4E25",
+        "finish": "matte",
+        "roughness": 0.88,
+        "metalness": 0.05
+      }
+    },
+    {
+      "id": "golden_cube",
+      "name": "Glowing Mystery Lamp",
+      "type": "box",
+      "position": [0, 1.56, -2.2],
+      "rotation": [0, 0.65, 0],
+      "size": [0.68, 0.68, 0.68],
+      "material": {
+        "color": "#FACC15",
+        "finish": "metallic",
+        "roughness": 0.22,
+        "metalness": 0.85,
+        "emissive": "#FDE047",
+        "emissiveIntensity": 0.65
+      }
+    },
+    {
+      "id": "bounce_ball",
+      "name": "Bouncing Red Ball",
+      "type": "sphere",
+      "position": [-2.3, 2.4, -1.6],
+      "size": [0.55, 0.55, 0.55],
+      "material": {
+        "color": "#EF4444",
+        "finish": "glossy",
+        "roughness": 0.25,
         "metalness": 0.1
       },
-      "rotation": [
-        1.5708,
-        0,
-        0
-      ]
+      "physics": { "castShadow": true, "receiveShadow": true, "dynamic": true, "mass": 1 }
     },
     {
-      "id": "pizza_crust",
-      "name": "Golden Pizza Crust",
+      "id": "cone_left",
+      "name": "Safety Cone Left",
       "type": "cylinder",
-      "position": [
-        0,
-        0.29,
-        -1
-      ],
-      "size": [
-        1.85,
-        0.08,
-        1.85
-      ],
+      "position": [-1.8, 0.35, -3.2],
+      "size": [0.46, 0.7, 0.46],
       "material": {
-        "color": "#EAB45B",
+        "color": "#F97316",
         "finish": "plastic",
-        "roughness": 0.7,
-        "metalness": 0.1
-      },
-      "rotation": [
-        1.5708,
-        0,
-        0
-      ]
-    },
-    {
-      "id": "slice",
-      "name": "Stolen Pizza Slice",
-      "type": "box",
-      "position": [
-        -0.3,
-        0.42,
-        -0.7
-      ],
-      "size": [
-        0.65,
-        0.12,
-        0.55
-      ],
-      "material": {
-        "color": "#E7A33C",
-        "finish": "plastic",
-        "roughness": 0.7,
-        "metalness": 0.1
-      },
-      "rotation": [
-        0,
-        0.4,
-        0
-      ]
-    },
-    {
-      "id": "bench_seat",
-      "name": "Park Bench Seat",
-      "type": "box",
-      "position": [
-        4,
-        0.65,
-        -3
-      ],
-      "size": [
-        2.8,
-        0.2,
-        0.75
-      ],
-      "material": {
-        "color": "#8B4513",
-        "finish": "plastic",
-        "roughness": 0.7,
-        "metalness": 0.1
+        "roughness": 0.55,
+        "metalness": 0.05
       }
     },
     {
-      "id": "bench_back",
-      "name": "Park Bench Back",
-      "type": "box",
-      "position": [
-        4,
-        1.15,
-        -3.3
-      ],
-      "size": [
-        2.8,
-        0.9,
-        0.18
-      ],
-      "material": {
-        "color": "#A0522D",
-        "finish": "plastic",
-        "roughness": 0.7,
-        "metalness": 0.1
-      }
-    },
-    {
-      "id": "tree_trunk_1",
-      "name": "Tree Trunk",
+      "id": "cone_right",
+      "name": "Safety Cone Right",
       "type": "cylinder",
-      "position": [
-        -5,
-        1.5,
-        -5
-      ],
-      "size": [
-        0.55,
-        3,
-        0.55
-      ],
+      "position": [1.8, 0.35, -3.2],
+      "size": [0.46, 0.7, 0.46],
       "material": {
-        "color": "#79502B",
+        "color": "#F97316",
         "finish": "plastic",
-        "roughness": 0.7,
-        "metalness": 0.1
-      }
-    },
-    {
-      "id": "tree_leaves_1",
-      "name": "Tree Canopy",
-      "type": "sphere",
-      "position": [
-        -5,
-        3.7,
-        -5
-      ],
-      "size": [
-        2.7,
-        2.7,
-        2.7
-      ],
-      "material": {
-        "color": "#278343",
-        "finish": "plastic",
-        "roughness": 0.7,
-        "metalness": 0.1
-      }
-    },
-    {
-      "id": "tree_trunk_2",
-      "name": "Second Tree Trunk",
-      "type": "cylinder",
-      "position": [
-        6,
-        1.5,
-        5
-      ],
-      "size": [
-        0.55,
-        3,
-        0.55
-      ],
-      "material": {
-        "color": "#79502B",
-        "finish": "plastic",
-        "roughness": 0.7,
-        "metalness": 0.1
-      }
-    },
-    {
-      "id": "tree_leaves_2",
-      "name": "Second Tree Canopy",
-      "type": "sphere",
-      "position": [
-        6,
-        3.7,
-        5
-      ],
-      "size": [
-        2.7,
-        2.7,
-        2.7
-      ],
-      "material": {
-        "color": "#328A48",
-        "finish": "plastic",
-        "roughness": 0.7,
-        "metalness": 0.1
-      }
-    },
-    {
-      "id": "lamp_post",
-      "name": "Park Lamp",
-      "type": "cylinder",
-      "position": [
-        -7,
-        2,
-        -1
-      ],
-      "size": [
-        0.18,
-        4,
-        0.18
-      ],
-      "material": {
-        "color": "#475569",
-        "finish": "plastic",
-        "roughness": 0.7,
-        "metalness": 0.1
-      }
-    },
-    {
-      "id": "lamp_glow",
-      "name": "Park Lamp Light",
-      "type": "light",
-      "position": [
-        -7,
-        4,
-        -1
-      ],
-      "size": [
-        1,
-        1,
-        1
-      ],
-      "material": {
-        "color": "#FDE68A",
-        "finish": "plastic",
-        "roughness": 0.7,
-        "metalness": 0.1
-      }
-    },
-    {
-      "id": "flower_1",
-      "name": "Flower Bed",
-      "type": "sphere",
-      "position": [
-        -3,
-        0.35,
-        -5
-      ],
-      "size": [
-        1.2,
-        0.5,
-        1.2
-      ],
-      "material": {
-        "color": "#EC70A5",
-        "finish": "plastic",
-        "roughness": 0.7,
-        "metalness": 0.1
-      }
-    },
-    {
-      "id": "flower_2",
-      "name": "Flower Bed Two",
-      "type": "sphere",
-      "position": [
-        3,
-        0.35,
-        5
-      ],
-      "size": [
-        1.2,
-        0.5,
-        1.2
-      ],
-      "material": {
-        "color": "#F59E0B",
-        "finish": "plastic",
-        "roughness": 0.7,
-        "metalness": 0.1
+        "roughness": 0.55,
+        "metalness": 0.05
       }
     }
   ],
   "actors": [
     {
-      "id": "noob",
-      "name": "Noob",
+      "id": "nova",
+      "name": "Nova",
       "kind": "rig",
-      "position": [
-        -3,
-        0,
-        1
-      ],
-      "rotationY": 0,
-      "scale": 1,
+      "position": [-3.0, 0, 1.4],
+      "rotationY": 0.75,
+      "scale": 1.0,
       "body": {
         "rigType": "r6",
         "finish": "plastic",
         "face": "smile",
         "proportions": {
-          "headScale": 1,
-          "torsoScale": 1,
-          "armScale": 1,
-          "legScale": 1
+          "headScale": 1.0,
+          "torsoScale": 1.0,
+          "armScale": 1.0,
+          "legScale": 1.0
         },
         "parts": {
-          "head": "#FFD34E",
+          "head": "#F4C83F",
           "torso": "#2878D0",
-          "leftArm": "#FFD34E",
-          "rightArm": "#FFD34E",
+          "leftArm": "#F4C83F",
+          "rightArm": "#F4C83F",
           "leftLeg": "#39A852",
           "rightLeg": "#39A852",
-          "leftShoe": "#252525",
-          "rightShoe": "#252525"
+          "leftShoe": "#202633",
+          "rightShoe": "#202633"
+        },
+        "accessories": {
+          "hat": { "enabled": true, "shape": "cap", "color": "#DC2626", "scale": 1.0 },
+          "backpack": { "enabled": true, "color": "#78350F", "scale": 1.0 },
+          "heldPropId": null
         }
-      },
-      "defaultPosition": [
-        -3,
-        0,
-        1
-      ],
-      "defaultRotationY": 0
+      }
     },
     {
-      "id": "rich",
-      "name": "Rich Boy",
+      "id": "rex",
+      "name": "Rex",
       "kind": "rig",
-      "position": [
-        3,
-        0,
-        -1
-      ],
-      "rotationY": 0,
-      "scale": 1,
+      "position": [4.6, 0, 0.8],
+      "rotationY": -1.2,
+      "scale": 1.04,
+      "body": {
+        "rigType": "r6",
+        "finish": "matte",
+        "face": "serious",
+        "proportions": {
+          "headScale": 1.0,
+          "torsoScale": 1.05,
+          "armScale": 1.0,
+          "legScale": 1.0
+        },
+        "parts": {
+          "head": "#E5B57D",
+          "torso": "#1E293B",
+          "leftArm": "#E5B57D",
+          "rightArm": "#E5B57D",
+          "leftLeg": "#0F766E",
+          "rightLeg": "#0F766E",
+          "leftShoe": "#111827",
+          "rightShoe": "#111827"
+        },
+        "accessories": {
+          "hat": { "enabled": false, "shape": "cap", "color": "#0F172A", "scale": 1.0 },
+          "backpack": { "enabled": false, "color": "#334155", "scale": 1.0 },
+          "heldPropId": null
+        }
+      }
+    },
+    {
+      "id": "pip",
+      "name": "Pip",
+      "kind": "rig",
+      "position": [0.0, 0, 4.4],
+      "rotationY": 3.14,
+      "scale": 0.96,
       "body": {
         "rigType": "r6",
         "finish": "plastic",
         "face": "smile",
         "proportions": {
-          "headScale": 1,
-          "torsoScale": 1,
-          "armScale": 1,
-          "legScale": 1
+          "headScale": 1.04,
+          "torsoScale": 0.96,
+          "armScale": 1.0,
+          "legScale": 0.96
         },
         "parts": {
-          "head": "#FFD34E",
-          "torso": "#171717",
-          "leftArm": "#FFD34E",
-          "rightArm": "#FFD34E",
-          "leftLeg": "#171717",
-          "rightLeg": "#171717",
-          "leftShoe": "#111111",
-          "rightShoe": "#111111"
+          "head": "#F6CFA4",
+          "torso": "#7C3AED",
+          "leftArm": "#F6CFA4",
+          "rightArm": "#F6CFA4",
+          "leftLeg": "#B8A582",
+          "rightLeg": "#B8A582",
+          "leftShoe": "#312E81",
+          "rightShoe": "#312E81"
+        },
+        "accessories": {
+          "hat": { "enabled": false, "shape": "cap", "color": "#7C3AED", "scale": 1.0 },
+          "backpack": { "enabled": true, "color": "#4C1D95", "scale": 0.95 },
+          "heldPropId": null
         }
-      },
-      "defaultPosition": [
-        3,
-        0,
-        -1
-      ],
-      "defaultRotationY": 0
-    },
-    {
-      "id": "officer",
-      "name": "Police Officer",
-      "kind": "rig",
-      "position": [
-        5,
-        0,
-        2
-      ],
-      "rotationY": 0,
-      "scale": 1,
-      "body": {
-        "rigType": "r6",
-        "finish": "plastic",
-        "face": "smile",
-        "proportions": {
-          "headScale": 1,
-          "torsoScale": 1,
-          "armScale": 1,
-          "legScale": 1
-        },
-        "parts": {
-          "head": "#FFD34E",
-          "torso": "#174A91",
-          "leftArm": "#FFD34E",
-          "rightArm": "#FFD34E",
-          "leftLeg": "#172D52",
-          "rightLeg": "#172D52",
-          "leftShoe": "#111111",
-          "rightShoe": "#111111"
-        }
-      },
-      "defaultPosition": [
-        5,
-        0,
-        2
-      ],
-      "defaultRotationY": 0
-    },
-    {
-      "id": "dog",
-      "name": "Golden Dog",
-      "kind": "dog",
-      "position": [
-        -5,
-        0,
-        -2
-      ],
-      "rotationY": 0,
-      "scale": 1,
-      "body": {
-        "rigType": "dog",
-        "finish": "plastic",
-        "face": "smile",
-        "parts": {
-          "head": "#D99A42",
-          "torso": "#D99A42"
-        },
-        "darkColor": "#70421F"
-      },
-      "species": "dog",
-      "defaultPosition": [
-        -5,
-        0,
-        -2
-      ],
-      "defaultRotationY": 0
-    },
-    {
-      "id": "puppy",
-      "name": "Tiny Puppy",
-      "kind": "dog",
-      "position": [
-        5,
-        0,
-        -4
-      ],
-      "rotationY": 3.141592653589793,
-      "scale": 0.68,
-      "body": {
-        "rigType": "dog",
-        "finish": "plastic",
-        "face": "smile",
-        "parts": {
-          "head": "#D99A42",
-          "torso": "#D99A42"
-        },
-        "darkColor": "#70421F"
-      },
-      "species": "dog",
-      "defaultPosition": [
-        5,
-        0,
-        -4
-      ],
-      "defaultRotationY": 3.141592653589793
+      }
     }
   ],
   "shots": [
     {
       "id": "shot_01",
       "start": 0,
-      "duration": 5,
-      "transition": {
-        "type": "cut",
-        "duration": 0.2
-      },
-      "caption": "A peaceful afternoon at the city park.",
-      "narration": "It was a beautiful afternoon. Noob had come to the park for a relaxing walk, but something delicious was waiting for him.",
-      "dialogue": [],
+      "duration": 4,
+      "transition": { "type": "cut", "duration": 0.2 },
+      "caption": "In the middle of town, a mysterious golden crate appeared.",
       "camera": {
-        "from": [
-          0,
-          5,
-          12
-        ],
-        "to": [
-          0,
-          3,
-          9
-        ],
-        "lookAt": [
-          0,
-          1,
-          0
-        ],
-        "fov": 48
+        "mode": "lerp",
+        "from": [0.5, 4.2, 9.6],
+        "to": [0.2, 2.8, 7.6],
+        "lookAt": [0, 1.25, -1.8],
+        "fov": 44
       },
       "actions": [
-        {
-          "actorId": "noob",
-          "anim": "walk",
-          "moveTo": [
-            -1,
-            0,
-            1
-          ],
-          "turnTo": 0,
-          "face": "smile"
-        }
+        { "actorId": "nova", "anim": "idle", "face": "smile" },
+        { "actorId": "rex", "anim": "idle", "face": "serious" },
+        { "actorId": "pip", "anim": "wave", "face": "smile", "turnTo": 3.14 }
       ]
     },
     {
       "id": "shot_02",
-      "start": 5,
-      "duration": 5,
-      "transition": {
-        "type": "cut",
-        "duration": 0.2
-      },
-      "caption": "Something smells delicious!",
-      "narration": "A wonderful smell suddenly reached Noob's nose. He followed it and discovered a giant pizza on a park table.",
-      "dialogue": [
-        {
-          "speaker": "Noob",
-          "text": "Whoa! A whole pizza! Is this real?"
-        }
-      ],
+      "start": 4,
+      "duration": 4,
+      "transition": { "type": "cut", "duration": 0.2 },
+      "caption": "Nova was the first one brave enough to check it out.",
       "camera": {
-        "from": [
-          -2,
-          3,
-          7
-        ],
-        "to": [
-          -1,
-          2.2,
-          5
-        ],
-        "lookAt": [
-          -0.3,
-          0.7,
-          -1
-        ],
-        "fov": 42
+        "mode": "lerp",
+        "from": [-4.6, 2.5, 4.8],
+        "to": [-3.0, 2.1, 3.2],
+        "lookAt": [-1.2, 1.2, -1.2],
+        "fov": 40
       },
       "actions": [
-        {
-          "actorId": "noob",
-          "anim": "walk",
-          "moveTo": [
-            -0.5,
-            0,
-            0
-          ],
-          "turnTo": 0,
-          "face": "shocked"
-        }
+        { "actorId": "nova", "anim": "walk", "face": "smile", "moveTo": [-1.5, 0, -0.5] },
+        { "actorId": "rex", "anim": "idle", "face": "serious" },
+        { "actorId": "pip", "anim": "idle", "face": "smile" }
       ]
     },
     {
       "id": "shot_03",
-      "start": 10,
-      "duration": 5,
-      "transition": {
-        "type": "cut",
-        "duration": 0.2
-      },
-      "caption": "Noob finds the perfect slice.",
-      "narration": "Noob was just about to enjoy a slice when someone appeared behind him.",
-      "dialogue": [
-        {
-          "speaker": "Noob",
-          "text": "This is going to be amazing!"
-        }
-      ],
+      "start": 8,
+      "duration": 4,
+      "transition": { "type": "cut", "duration": 0.2 },
+      "caption": "No label. No lock. Just a strange golden glow.",
       "camera": {
-        "from": [
-          1,
-          2.8,
-          5
-        ],
-        "to": [
-          0.5,
-          2.1,
-          3.5
-        ],
-        "lookAt": [
-          0,
-          0.8,
-          -1
-        ],
-        "fov": 38
+        "mode": "lerp",
+        "from": [-1.8, 2.2, 2.6],
+        "to": [-0.5, 1.9, 1.4],
+        "lookAt": [0, 1.4, -2.2],
+        "fov": 36
       },
       "actions": [
-        {
-          "actorId": "noob",
-          "anim": "jump",
-          "moveTo": [
-            0,
-            0,
-            0
-          ],
-          "turnTo": 0,
-          "face": "smile"
-        }
+        { "actorId": "nova", "anim": "idle", "face": "shocked", "turnTo": 2.4 },
+        { "actorId": "rex", "anim": "idle", "face": "serious" },
+        { "actorId": "pip", "anim": "idle", "face": "smile" }
       ]
     },
     {
       "id": "shot_04",
-      "start": 15,
-      "duration": 5,
-      "transition": {
-        "type": "cut",
-        "duration": 0.2
-      },
-      "caption": "Rich Boy claims the pizza!",
-      "narration": "It was Rich Boy. He immediately claimed that the pizza belonged to him, even though there was no name on it.",
-      "dialogue": [
-        {
-          "speaker": "Rich Boy",
-          "text": "Stop! That pizza is mine!"
-        },
-        {
-          "speaker": "Noob",
-          "text": "Really? Where is your name on it?"
-        }
-      ],
+      "start": 12,
+      "duration": 4,
+      "transition": { "type": "cut", "duration": 0.2 },
+      "caption": "Then Rex sprinted in claiming he saw it first.",
       "camera": {
-        "from": [
-          4,
-          3,
-          6
-        ],
-        "to": [
-          2.5,
-          2.3,
-          4
-        ],
-        "lookAt": [
-          0.5,
-          1,
-          -1
-        ],
+        "mode": "lerp",
+        "from": [4.8, 2.6, 5.2],
+        "to": [2.8, 2.2, 3.8],
+        "lookAt": [1.0, 1.2, -0.8],
         "fov": 42
       },
       "actions": [
-        {
-          "actorId": "rich",
-          "anim": "walk",
-          "moveTo": [
-            1.8,
-            0,
-            0
-          ],
-          "turnTo": 3.14,
-          "face": "angry"
-        },
-        {
-          "actorId": "noob",
-          "anim": "idle",
-          "moveTo": [
-            0,
-            0,
-            0
-          ],
-          "turnTo": 0,
-          "face": "serious"
-        }
+        { "actorId": "nova", "anim": "idle", "face": "shocked", "turnTo": 1.4 },
+        { "actorId": "rex", "anim": "run", "face": "angry", "moveTo": [1.5, 0, -0.5] },
+        { "actorId": "pip", "anim": "idle", "face": "smile" }
       ]
     },
     {
       "id": "shot_05",
-      "start": 20,
-      "duration": 5,
-      "transition": {
-        "type": "cut",
-        "duration": 0.2
-      },
-      "caption": "The argument gets ridiculous.",
-      "narration": "Rich Boy insisted that he had seen the pizza first. Noob simply wanted everyone to be fair.",
-      "dialogue": [
-        {
-          "speaker": "Rich Boy",
-          "text": "I saw it first!"
-        },
-        {
-          "speaker": "Noob",
-          "text": "But you weren't even here!"
-        },
-        {
-          "speaker": "Rich Boy",
-          "text": "That is a technical detail!"
-        }
-      ],
+      "start": 16,
+      "duration": 4,
+      "transition": { "type": "cut", "duration": 0.2 },
+      "caption": "Two explorers. One glowing crate. Zero patience.",
       "camera": {
-        "from": [
-          0,
-          3.2,
-          6
-        ],
-        "to": [
-          0,
-          2.5,
-          4
-        ],
-        "lookAt": [
-          0,
-          1,
-          -1
-        ],
-        "fov": 43
+        "mode": "lerp",
+        "from": [0, 2.0, 5.2],
+        "to": [0, 1.85, 3.8],
+        "lookAt": [0, 1.25, -0.8],
+        "fov": 38
       },
       "actions": [
-        {
-          "actorId": "rich",
-          "anim": "wave",
-          "moveTo": [
-            1.5,
-            0,
-            0
-          ],
-          "turnTo": 3.14,
-          "face": "angry"
-        },
-        {
-          "actorId": "noob",
-          "anim": "idle",
-          "moveTo": [
-            -0.2,
-            0,
-            0
-          ],
-          "turnTo": 0,
-          "face": "serious"
-        }
+        { "actorId": "nova", "anim": "idle", "face": "serious", "turnTo": 1.57 },
+        { "actorId": "rex", "anim": "idle", "face": "angry", "turnTo": -1.57 },
+        { "actorId": "pip", "anim": "idle", "face": "smile" }
       ]
     },
     {
       "id": "shot_06",
-      "start": 25,
-      "duration": 5,
-      "transition": {
-        "type": "cut",
-        "duration": 0.2
-      },
-      "caption": "The police officer arrives.",
-      "narration": "Their loud argument attracted the attention of a police officer who was patrolling the park.",
-      "dialogue": [
-        {
-          "speaker": "Police Officer",
-          "text": "What's happening here?"
-        },
-        {
-          "speaker": "Noob",
-          "text": "We are having a pizza ownership problem."
-        }
-      ],
+      "start": 20,
+      "duration": 4,
+      "transition": { "type": "cut", "duration": 0.2 },
+      "caption": "So they did the only logical thing—jumped for it!",
       "camera": {
-        "from": [
-          6,
-          3,
-          7
-        ],
-        "to": [
-          3,
-          2.4,
-          5
-        ],
-        "lookAt": [
-          1,
-          1,
-          -1
-        ],
-        "fov": 43
+        "mode": "lerp",
+        "from": [-0.8, 2.4, 5.6],
+        "to": [0.8, 2.6, 5.4],
+        "lookAt": [0, 1.5, -1.0],
+        "fov": 44
       },
       "actions": [
-        {
-          "actorId": "officer",
-          "anim": "walk",
-          "moveTo": [
-            2.5,
-            0,
-            1
-          ],
-          "turnTo": 3.14,
-          "face": "serious"
-        },
-        {
-          "actorId": "noob",
-          "anim": "idle",
-          "moveTo": [
-            -0.2,
-            0,
-            0
-          ],
-          "turnTo": 0,
-          "face": "smile"
-        },
-        {
-          "actorId": "rich",
-          "anim": "idle",
-          "moveTo": [
-            1.5,
-            0,
-            0
-          ],
-          "turnTo": 3.14,
-          "face": "angry"
-        }
+        { "actorId": "nova", "anim": "jump", "face": "angry", "turnTo": 2.35 },
+        { "actorId": "rex", "anim": "jump", "face": "angry", "turnTo": -2.35 },
+        { "actorId": "pip", "anim": "idle", "face": "shocked" }
       ]
     },
     {
       "id": "shot_07",
-      "start": 30,
-      "duration": 5,
-      "transition": {
-        "type": "cut",
-        "duration": 0.2
-      },
-      "caption": "Nobody notices the real thief.",
-      "narration": "While everyone was busy arguing, a hungry golden dog quietly approached the pizza from the other side.",
-      "dialogue": [
-        {
-          "speaker": "Police Officer",
-          "text": "Let's calm down and discuss this."
-        },
-        {
-          "speaker": "Rich Boy",
-          "text": "But officer, I am extremely hungry!"
-        }
-      ],
+      "start": 24,
+      "duration": 4,
+      "transition": { "type": "cut", "duration": 0.2 },
+      "caption": "While they argued, Pip calmly walked right between them.",
       "camera": {
-        "from": [
-          -5,
-          2.5,
-          4
-        ],
-        "to": [
-          -3,
-          1.8,
-          2
-        ],
-        "lookAt": [
-          -0.5,
-          0.5,
-          -1
-        ],
-        "fov": 40
+        "mode": "lerp",
+        "from": [0, 3.2, 7.6],
+        "to": [0, 2.2, 5.2],
+        "lookAt": [0, 1.25, 0.2],
+        "fov": 42
       },
       "actions": [
-        {
-          "actorId": "dog",
-          "anim": "walk",
-          "moveTo": [
-            -1.5,
-            0,
-            -1
-          ],
-          "turnTo": 0,
-          "face": "smile"
-        },
-        {
-          "actorId": "noob",
-          "anim": "idle",
-          "moveTo": [
-            -0.2,
-            0,
-            0
-          ],
-          "turnTo": 0,
-          "face": "smile"
-        },
-        {
-          "actorId": "officer",
-          "anim": "idle",
-          "moveTo": [
-            2.5,
-            0,
-            1
-          ],
-          "turnTo": 3.14,
-          "face": "serious"
-        },
-        {
-          "actorId": "rich",
-          "anim": "idle",
-          "moveTo": [
-            1.5,
-            0,
-            0
-          ],
-          "turnTo": 3.14,
-          "face": "angry"
-        }
+        { "actorId": "nova", "anim": "idle", "face": "shocked", "turnTo": 0.6 },
+        { "actorId": "rex", "anim": "idle", "face": "shocked", "turnTo": -0.6 },
+        { "actorId": "pip", "anim": "walk", "face": "smile", "moveTo": [0.0, 0, -0.4] }
       ]
     },
     {
       "id": "shot_08",
-      "start": 35,
-      "duration": 5,
-      "transition": {
-        "type": "cut",
-        "duration": 0.2
-      },
-      "caption": "THE PIZZA HAS DISAPPEARED!",
-      "narration": "Suddenly, the dog grabbed the pizza slice and ran away. Everyone turned around in complete surprise.",
-      "dialogue": [
-        {
-          "speaker": "Noob",
-          "text": "HEY! THE PIZZA!"
-        },
-        {
-          "speaker": "Rich Boy",
-          "text": "MY PIZZA!"
-        },
-        {
-          "speaker": "Police Officer",
-          "text": "Stop, little dog!"
-        }
-      ],
+      "start": 28,
+      "duration": 4,
+      "transition": { "type": "cut", "duration": 0.2 },
+      "caption": "Wait... Pip ordered that mystery lamp online.",
       "camera": {
-        "from": [
-          0,
-          3,
-          6
-        ],
-        "to": [
-          1,
-          2.4,
-          4
-        ],
-        "lookAt": [
-          0,
-          0.8,
-          -1
-        ],
-        "fov": 40
+        "mode": "lerp",
+        "from": [1.8, 2.1, 2.9],
+        "to": [-1.2, 2.0, 2.8],
+        "lookAt": [0, 1.35, -1.0],
+        "fov": 38
       },
       "actions": [
-        {
-          "actorId": "dog",
-          "anim": "run",
-          "moveTo": [
-            2,
-            0,
-            -2
-          ],
-          "turnTo": 0,
-          "face": "smile"
-        },
-        {
-          "actorId": "noob",
-          "anim": "shocked",
-          "moveTo": [
-            0,
-            0,
-            0
-          ],
-          "turnTo": 0,
-          "face": "shocked"
-        },
-        {
-          "actorId": "rich",
-          "anim": "jump",
-          "moveTo": [
-            1.5,
-            0,
-            0
-          ],
-          "turnTo": 3.14,
-          "face": "shocked"
-        },
-        {
-          "actorId": "officer",
-          "anim": "run",
-          "moveTo": [
-            3,
-            0,
-            1
-          ],
-          "turnTo": 3.14,
-          "face": "serious"
-        }
+        { "actorId": "nova", "anim": "idle", "face": "shocked", "turnTo": 1.2 },
+        { "actorId": "rex", "anim": "idle", "face": "shocked", "turnTo": -1.2 },
+        { "actorId": "pip", "anim": "wave", "face": "smile", "turnTo": 0 }
       ]
     },
     {
       "id": "shot_09",
-      "start": 40,
+      "start": 32,
       "duration": 5,
-      "transition": {
-        "type": "cut",
-        "duration": 0.2
-      },
-      "caption": "A hilarious chase through the park!",
-      "narration": "The dog raced across the park. Noob and the officer followed, while Rich Boy ran behind them shouting about his missing lunch.",
-      "dialogue": [
-        {
-          "speaker": "Rich Boy",
-          "text": "Come back! That pizza was expensive!"
-        },
-        {
-          "speaker": "Noob",
-          "text": "Why are we chasing a dog over lunch?!"
-        }
-      ],
+      "transition": { "type": "cut", "duration": 0.2 },
+      "caption": "Mystery solved. Time for a town dance party!",
       "camera": {
-        "from": [
-          0,
-          4,
-          10
-        ],
-        "to": [
-          2,
-          3,
-          7
-        ],
-        "lookAt": [
-          1,
-          0.8,
-          -1
-        ],
-        "fov": 46
+        "mode": "lerp",
+        "from": [0, 2.3, 6.2],
+        "to": [0.6, 2.5, 6.6],
+        "lookAt": [0, 1.3, -0.6],
+        "fov": 42
       },
       "actions": [
-        {
-          "actorId": "dog",
-          "anim": "run",
-          "moveTo": [
-            5,
-            0,
-            -3
-          ],
-          "turnTo": 0,
-          "face": "smile"
-        },
-        {
-          "actorId": "noob",
-          "anim": "run",
-          "moveTo": [
-            3,
-            0,
-            1
-          ],
-          "turnTo": 0,
-          "face": "serious"
-        },
-        {
-          "actorId": "officer",
-          "anim": "run",
-          "moveTo": [
-            4,
-            0,
-            2
-          ],
-          "turnTo": 0,
-          "face": "serious"
-        },
-        {
-          "actorId": "rich",
-          "anim": "run",
-          "moveTo": [
-            2,
-            0,
-            0
-          ],
-          "turnTo": 0,
-          "face": "angry"
-        }
+        { "actorId": "nova", "anim": "dance", "face": "smile", "turnTo": 0 },
+        { "actorId": "rex", "anim": "dance", "face": "smile", "turnTo": 0 },
+        { "actorId": "pip", "anim": "dance", "face": "smile", "turnTo": 0 }
       ]
     },
     {
       "id": "shot_10",
-      "start": 45,
+      "start": 37,
       "duration": 5,
-      "transition": {
-        "type": "cut",
-        "duration": 0.2
-      },
-      "caption": "The dog has a surprise.",
-      "narration": "The dog finally stopped near a tiny puppy sitting beside a tree. Instead of eating the entire slice, it dropped the food in front of the puppy.",
-      "dialogue": [
-        {
-          "speaker": "Noob",
-          "text": "Wait... it was sharing the pizza?"
-        },
-        {
-          "speaker": "Police Officer",
-          "text": "Looks like we misunderstood our little friend."
-        }
-      ],
+      "transition": { "type": "fade", "duration": 0.45 },
+      "caption": "Best delivery ever. Follow for part two!",
       "camera": {
-        "from": [
-          5,
-          3,
-          4
-        ],
-        "to": [
-          3,
-          2.2,
-          2
-        ],
-        "lookAt": [
-          4,
-          0.8,
-          -3
-        ],
-        "fov": 40
+        "mode": "lerp",
+        "from": [0.4, 2.5, 6.6],
+        "to": [0, 4.4, 10.6],
+        "lookAt": [0, 1.25, -1.4],
+        "fov": 46
       },
       "actions": [
-        {
-          "actorId": "dog",
-          "anim": "idle",
-          "moveTo": [
-            4,
-            0,
-            -3
-          ],
-          "turnTo": 0,
-          "face": "smile"
-        },
-        {
-          "actorId": "puppy",
-          "anim": "walk",
-          "moveTo": [
-            4.8,
-            0,
-            -3.5
-          ],
-          "turnTo": 3.14,
-          "face": "smile"
-        },
-        {
-          "actorId": "noob",
-          "anim": "walk",
-          "moveTo": [
-            2,
-            0,
-            -1
-          ],
-          "turnTo": 0,
-          "face": "smile"
-        },
-        {
-          "actorId": "officer",
-          "anim": "walk",
-          "moveTo": [
-            3,
-            0,
-            0
-          ],
-          "turnTo": 0,
-          "face": "smile"
-        },
-        {
-          "actorId": "rich",
-          "anim": "walk",
-          "moveTo": [
-            1,
-            0,
-            0
-          ],
-          "turnTo": 0,
-          "face": "serious"
-        }
-      ]
-    },
-    {
-      "id": "shot_11",
-      "start": 50,
-      "duration": 5,
-      "transition": {
-        "type": "cut",
-        "duration": 0.2
-      },
-      "caption": "A pizza party for everyone!",
-      "narration": "Noob smiled and decided that there was enough food for everyone. Rich Boy finally stopped arguing and joined the little picnic.",
-      "dialogue": [
-        {
-          "speaker": "Noob",
-          "text": "Let's share it. There's enough for everybody!"
-        },
-        {
-          "speaker": "Rich Boy",
-          "text": "Okay... but I still want the biggest piece."
-        },
-        {
-          "speaker": "Police Officer",
-          "text": "Now that's a much better solution!"
-        }
-      ],
-      "camera": {
-        "from": [
-          0,
-          3.5,
-          8
-        ],
-        "to": [
-          1,
-          2.8,
-          6
-        ],
-        "lookAt": [
-          2,
-          1,
-          -2
-        ],
-        "fov": 44
-      },
-      "actions": [
-        {
-          "actorId": "noob",
-          "anim": "wave",
-          "moveTo": [
-            2,
-            0,
-            -1
-          ],
-          "turnTo": 0,
-          "face": "smile"
-        },
-        {
-          "actorId": "rich",
-          "anim": "walk",
-          "moveTo": [
-            1,
-            0,
-            -1
-          ],
-          "turnTo": 0,
-          "face": "smile"
-        },
-        {
-          "actorId": "officer",
-          "anim": "idle",
-          "moveTo": [
-            3,
-            0,
-            0
-          ],
-          "turnTo": 0,
-          "face": "smile"
-        },
-        {
-          "actorId": "dog",
-          "anim": "idle",
-          "moveTo": [
-            4,
-            0,
-            -3
-          ],
-          "turnTo": 0,
-          "face": "smile"
-        },
-        {
-          "actorId": "puppy",
-          "anim": "idle",
-          "moveTo": [
-            4.8,
-            0,
-            -3.5
-          ],
-          "turnTo": 3.14,
-          "face": "smile"
-        }
-      ]
-    },
-    {
-      "id": "shot_12",
-      "start": 55,
-      "duration": 5,
-      "transition": {
-        "type": "cut",
-        "duration": 0.2
-      },
-      "caption": "THE END — Sharing is better!",
-      "narration": "And that is how a simple pizza turned into an unforgettable park adventure. Noob learned that sharing can make everyone happy. Even a tiny puppy!",
-      "dialogue": [
-        {
-          "speaker": "Noob",
-          "text": "Best pizza day ever!"
-        },
-        {
-          "speaker": "Rich Boy",
-          "text": "Next time, let's order two!"
-        },
-        {
-          "speaker": "Police Officer",
-          "text": "Case closed. Pizza successfully shared!"
-        }
-      ],
-      "camera": {
-        "from": [
-          0,
-          5,
-          11
-        ],
-        "to": [
-          0,
-          3.5,
-          8
-        ],
-        "lookAt": [
-          1,
-          1,
-          -2
-        ],
-        "fov": 48
-      },
-      "actions": [
-        {
-          "actorId": "noob",
-          "anim": "wave",
-          "moveTo": [
-            2,
-            0,
-            -1
-          ],
-          "turnTo": 0,
-          "face": "smile"
-        },
-        {
-          "actorId": "rich",
-          "anim": "wave",
-          "moveTo": [
-            1,
-            0,
-            -1
-          ],
-          "turnTo": 0,
-          "face": "smile"
-        },
-        {
-          "actorId": "officer",
-          "anim": "wave",
-          "moveTo": [
-            3,
-            0,
-            0
-          ],
-          "turnTo": 0,
-          "face": "smile"
-        },
-        {
-          "actorId": "dog",
-          "anim": "idle",
-          "moveTo": [
-            4,
-            0,
-            -3
-          ],
-          "turnTo": 0,
-          "face": "smile"
-        },
-        {
-          "actorId": "puppy",
-          "anim": "jump",
-          "moveTo": [
-            4.8,
-            0,
-            -3.5
-          ],
-          "turnTo": 3.14,
-          "face": "smile"
-        }
+        { "actorId": "nova", "anim": "wave", "face": "smile", "turnTo": 0 },
+        { "actorId": "rex", "anim": "wave", "face": "smile", "turnTo": 0 },
+        { "actorId": "pip", "anim": "jump", "face": "smile", "turnTo": 0 }
       ]
     }
   ]
