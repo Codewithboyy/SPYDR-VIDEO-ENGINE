@@ -646,10 +646,14 @@ function applyProceduralAnim(actor, animName, clockSec, movement = null) {
     rightLegPivot.rotation.x = -0.28 * lift * fade;
 
   } else if (name === 'wave') {
+    // Raise the character's anatomical right arm outward from the torso.
+    // Positive Z swings the +X right arm away from the body; the previous
+    // negative angle folded it inward across the chest.
     const wave = Math.sin(time * 8.5);
-    rightArmPivot.rotation.z = -2.35 * fade;
-    rightArmPivot.rotation.x = (-0.25 + wave * 0.22) * fade;
-    leftArmPivot.rotation.x = 0.06 * fade;
+    rightArmPivot.rotation.z = 2.05 * fade;
+    rightArmPivot.rotation.x = (-0.18 + wave * 0.28) * fade;
+    rightArmPivot.rotation.y = (0.08 + Math.sin(time * 4.25) * 0.06) * fade;
+    leftArmPivot.rotation.set(0, 0, 0);
 
   } else if (name === 'dance') {
     const phase = time * 5;
