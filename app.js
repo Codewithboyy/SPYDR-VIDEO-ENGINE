@@ -1303,6 +1303,9 @@ function syncAspectFrame() {
 }
 
 function resize() {
+  // Mobile browser chrome can trigger resize events during recording.
+  // Keep the live WebGL drawing buffer locked to the Reel export dimensions.
+  if (document.body.classList.contains('spydr-exporting')) return;
   const w = Math.max(1, viewport.clientWidth);
   const h = Math.max(1, viewport.clientHeight);
   camera.aspect = w / h; camera.updateProjectionMatrix();
