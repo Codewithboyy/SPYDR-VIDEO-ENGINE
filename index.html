@@ -740,13 +740,18 @@ window.addEventListener('DOMContentLoaded', () => {
     const renderTick = (now) => {
       const dt = Math.min(0.1, (now - lastFrame) / 1000);
       lastFrame = now;
-      engine.update(dt);
-      if (ctx.ownsLoop && ctx.renderer && ctx.scene && ctx.camera) {
-        ctx.renderer.render(ctx.scene, ctx.camera);
-      }
-      if (scrubEl && document.activeElement !== scrubEl) {
-        const total = engine.getTotalDuration();
-        if (total > 0) scrubEl.max = String(total);
+
+      // Story export renders this scene directly at the export dimensions.
+      // Do not run a second update/render loop against the same scene/GPU.
+      if (!document.body.classList.contains('spydr-exporting')) {
+        engine.update(dt);
+        if (ctx.ownsLoop && ctx.renderer && ctx.scene && ctx.camera) {
+          ctx.renderer.render(ctx.scene, ctx.camera);
+        }
+        if (scrubEl && document.activeElement !== scrubEl) {
+          const total = engine.getTotalDuration();
+          if (total > 0) scrubEl.max = String(total);
+        }
       }
       requestAnimationFrame(renderTick);
     };
