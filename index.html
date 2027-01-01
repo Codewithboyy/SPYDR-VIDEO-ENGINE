@@ -39,6 +39,9 @@
     width: 100% !important;
     height: 100% !important;
   }
+  body.spydr-exporting #viewport {
+    visibility: hidden !important;
+  }
 
   #spydr-inspector,
   .spydr-panel {
@@ -254,15 +257,9 @@
             <option value="fade">Fade in/out</option>
           </select>
         </label>
-        <label>Export size
+        <label>Export format
           <select id="exportRes">
-            <option value="720x1280">720×1280 (9:16)</option>
-            <option value="1080x1920">1080×1920 (9:16 FHD)</option>
-            <option value="1280x720">1280×720 (16:9)</option>
-            <option value="1920x1080">1920×1080 (16:9 FHD)</option>
-            <option value="1080x1080">1080×1080 (1:1)</option>
-            <option value="1080x1350">1080×1350 (4:5)</option>
-            <option value="custom">Custom W×H</option>
+            <option value="1080x1920" selected>Instagram Reel · 1080×1920 (9:16)</option>
           </select>
         </label>
         <label>Export FPS
@@ -404,9 +401,9 @@
     <section class="panel">
       <b>FULL STORY RENDER</b>
 
-      <label for="storyExportResolution">Output resolution</label>
+      <label for="storyExportResolution">Output format</label>
       <select id="storyExportResolution">
-        <option value="1080" selected>1080 × 1920 · Full HD (fixed)</option>
+        <option value="1080" selected>Instagram Reel · 1080 × 1920 (9:16)</option>
       </select>
 
       <div class="timeline-actions">
@@ -838,6 +835,7 @@ window.addEventListener('DOMContentLoaded', () => {
       cancelStoryExport = false;
       exportBtn.disabled = true;
       cancelBtn.disabled = false;
+      document.body.classList.add('spydr-exporting');
       narrationFileEl.disabled = true;
       resolutionEl.disabled = true;
       narratorActive = false;
@@ -975,6 +973,7 @@ window.addEventListener('DOMContentLoaded', () => {
         }
         ctx.renderer.render(ctx.scene, ctx.camera);
         if (scrubEl) scrubEl.value = '0';
+        document.body.classList.remove('spydr-exporting');
         exportBtn.disabled = false;
         cancelBtn.disabled = true;
         narrationFileEl.disabled = false;

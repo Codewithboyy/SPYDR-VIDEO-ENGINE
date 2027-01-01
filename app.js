@@ -90,8 +90,8 @@ const skyDome=new THREE.Mesh(new THREE.SphereGeometry(90,48,24),new THREE.MeshBa
 skyDome.name='spydr-procedural-hdri-sky';skyDome.renderOrder=-100;scene.add(skyDome);
 environmentGenerator.dispose();
 
-let exportW = 720;
-let exportH = 1280;
+let exportW = 1080;
+let exportH = 1920;
 const exportRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
 exportRenderer.setPixelRatio(1);
 exportRenderer.setSize(exportW, exportH, false);
@@ -106,10 +106,10 @@ compositeCanvas.width = exportW;
 compositeCanvas.height = exportH;
 const compositeCtx = compositeCanvas.getContext('2d');
 
-function setExportResolution(spec) {
-  const [w, h] = String(spec || '720x1280').split('x').map(Number);
-  exportW = w === 1080 ? 1080 : 720;
-  exportH = h === 1920 ? 1920 : 1280;
+function setExportResolution() {
+  // All exports use Instagram Reels' native vertical 9:16 Full HD frame.
+  exportW = 1080;
+  exportH = 1920;
   exportRenderer.setSize(exportW, exportH, false);
   compositeCanvas.width = exportW;
   compositeCanvas.height = exportH;
@@ -2060,7 +2060,11 @@ document.querySelector('#loadProjectBtn').addEventListener('click', () => projec
 projectFileInput.addEventListener('change', async e => { const file = e.target.files?.[0]; if (!file) return; try { applyState(JSON.parse(await file.text())); saveAutosave(); setStatus(`Loaded ${file.name}.`); } catch { setStatus('Invalid project JSON file.'); } projectFileInput.value = ''; });
 
 function setExportLock(locked) {
-  isExporting = locked; exportBtn.disabled = locked; exportShotsBtn.disabled = locked; cancelExportBtn.hidden = !locked;
+  isExporting = locked;
+  document.body.classList.toggle('spydr-exporting', locked);
+  exportBtn.disabled = locked;
+  exportShotsBtn.disabled = locked;
+  cancelExportBtn.hidden = !locked;
   document.querySelectorAll('#animation,#duration,#cameraMotion,#environment,#captionInput,#captionPos,#exportRes,#exportFps,#bitrateMode,#transitionStyle').forEach(el => { el.disabled = locked; });
 }
 
