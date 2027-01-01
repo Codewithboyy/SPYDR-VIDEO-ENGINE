@@ -1399,7 +1399,7 @@ let currentCameraPreset = 'threequarter';
 let cameraMotion = 'static';
 let exportFov = 58;
 let sunElevation = 52;
-let exportFps = 30;
+let exportFps = 60;
 let bitrateMode = 'balanced';
 let loopPreview = false;
 let quality = 0.75;
@@ -1869,7 +1869,7 @@ function applyState(state) {
   quality = Number(state.quality) || 0.75;
   setExportResolution(state.exportRes || '720x1280');
   exportResSelect.value = `${exportW}x${exportH}`;
-  exportFps = Number(state.exportFps) === 30 ? 30 : 24;
+  exportFps = [24, 30, 60].includes(Number(state.exportFps)) ? Number(state.exportFps) : 60;
   exportFpsSelect.value = String(exportFps);
   bitrateMode = state.bitrateMode === 'high' ? 'high' : 'balanced';
   bitrateSelect.value = bitrateMode;
@@ -1944,7 +1944,7 @@ captionPosSelect.addEventListener('change', e => { captionPos = ['top', 'center'
 document.querySelector('#captionStyle')?.addEventListener('change', e => { captionStyle = ['bar', 'pill', 'outline', 'minimal', 'glass', 'gradient', 'yellow', 'comic'].includes(e.target.value) ? e.target.value : 'bar'; syncCaptionUI(); saveAutosave(); });
 transitionSelect.addEventListener('change', e => { transitionStyle = e.target.value === 'fade' ? 'fade' : 'cut'; syncCaptionUI(); saveAutosave(); });
 exportResSelect.addEventListener('change', e => { setExportResolution(e.target.value); saveAutosave(); });
-exportFpsSelect.addEventListener('change', e => { exportFps = Number(e.target.value) === 30 ? 30 : 24; saveAutosave(); });
+exportFpsSelect.addEventListener('change', e => { exportFps = [24, 30, 60].includes(Number(e.target.value)) ? Number(e.target.value) : 60; saveAutosave(); });
 bitrateSelect.addEventListener('change', e => { bitrateMode = e.target.value === 'high' ? 'high' : 'balanced'; saveAutosave(); });
 document.querySelector('#animation').addEventListener('change', e => { currentAnimation = e.target.value; applyAnimation(elapsed); saveAutosave(); });
 document.querySelector('#animationSpeed')?.addEventListener('input', e => {
