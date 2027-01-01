@@ -856,6 +856,7 @@ export function createStoryEngine({
       actor.rotation.y = p.rotY;
       actor.userData.storyAnim = 'idle';
       actor.userData.storyMove = null;
+      actor.userData.storyHandPose = null;
       setActorFace(actor, actor.userData.defaultFace || 'smile');
     });
 
@@ -863,6 +864,9 @@ export function createStoryEngine({
       const actor = actorsMap.get(act.actorId);
       if (!actor) return;
       const startPose = getActorPoseAtShot(act.actorId, idx);
+      const actionSpeed = THREE.MathUtils.clamp(Number(act.speed ?? 1), 0.25, 3);
+      const actionT = THREE.MathUtils.smoothstep(THREE.MathUtils.clamp(t * actionSpeed, 0, 1), 0, 1);
+      actor.userData.storyHandPose = act.handPose && typeof act.handPose === 'object' ? act.handPose : null;
       if (act.anim) actor.userData.storyAnim = act.anim;
 
       const expression = act.expression || act.face;
@@ -873,12 +877,12 @@ export function createStoryEngine({
         const dz = act.moveTo[2] - startPose.z;
         actor.userData.storyMove = {
           distance: Math.hypot(dx, dz),
-          progress: smoothT
+          progress: actionT
         };
         actor.position.set(
-          THREE.MathUtils.lerp(startPose.x, act.moveTo[0], smoothT),
-          THREE.MathUtils.lerp(startPose.y, act.moveTo[1], smoothT),
-          THREE.MathUtils.lerp(startPose.z, act.moveTo[2], smoothT)
+          THREE.MathUtils.lerp(startPose.x, act.moveTo[0], actionT),
+          THREE.MathUtils.lerp(startPose.y, act.moveTo[1], actionT),
+          THREE.MathUtils.lerp(startPose.z, act.moveTo[2], actionT)
         );
       }
       if (Array.isArray(act.moveTo)) {
@@ -893,7 +897,7 @@ export function createStoryEngine({
             Math.sin(heading - startPose.rotY),
             Math.cos(heading - startPose.rotY)
           );
-          actor.rotation.y = startPose.rotY + delta * smoothT;
+          actor.rotation.y = startPose.rotY + delta * actionT;
         }
       } else if (typeof act.turnTo === 'number') {
         // Rotate in place using the shortest angular direction.
@@ -901,7 +905,7 @@ export function createStoryEngine({
           Math.sin(act.turnTo - startPose.rotY),
           Math.cos(act.turnTo - startPose.rotY)
         );
-        actor.rotation.y = startPose.rotY + angleDelta * smoothT;
+        actor.rotation.y = startPose.rotY + angleDelta * actionT;
       }
     });
 
@@ -917,6 +921,16 @@ export function createStoryEngine({
         shotLocalTime,
         actor.userData.storyMove
       );
+      const handPose = actor.userData.storyHandPose;
+      if (handPose) {
+        const left = Array.isArray(handPose.left) ? handPose.left : [0, 0];
+        const right = Array.isArray(handPose.right) ? handPose.right : [0, 0];
+        const toRad = THREE.MathUtils.degToRad;
+        actor.userData.parts.leftArmPivot.rotation.x += toRad(THREE.MathUtils.clamp(Number(left[0]) || 0, -120, 120));
+        actor.userData.parts.leftArmPivot.rotation.z += toRad(THREE.MathUtils.clamp(Number(left[1]) || 0, -90, 90));
+        actor.userData.parts.rightArmPivot.rotation.x += toRad(THREE.MathUtils.clamp(Number(right[0]) || 0, -120, 120));
+        actor.userData.parts.rightArmPivot.rotation.z += toRad(THREE.MathUtils.clamp(Number(right[1]) || 0, -90, 90));
+      }
     });
   }
 
