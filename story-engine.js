@@ -230,6 +230,97 @@ function normalizeActorSpec(actorSpec = {}) {
   };
 }
 
+
+function buildDogRig(actorSpec = {}) {
+  const bodySpec = actorSpec.body || {};
+  const colors = actorSpec.colors || {};
+  const parts = bodySpec.parts || {};
+  const coatColor = parts.head || parts.torso || bodySpec.coatColor || colors.skin || '#D99A42';
+  const darkColor = bodySpec.darkColor || '#70421F';
+  const coatMat = makeMat(coatColor, 'matte', 0.88, 0.01);
+  const darkMat = makeMat(darkColor, 'matte', 0.9, 0.01);
+  const noseMat = makeMat('#211711', 'glossy', 0.28, 0.02);
+  const eyeMat = new THREE.MeshStandardMaterial({ color: '#17120f', roughness: 0.28 });
+  const root = new THREE.Group();
+  root.name = 'spydr-dog-root';
+  const body = new THREE.Group();
+  root.add(body);
+
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.48, 18, 14), coatMat);
+  torso.name = 'dog-body';
+  torso.scale.set(1.0, 0.78, 1.48);
+  torso.position.set(0, 0.58, -0.02);
+  torso.castShadow = true; torso.receiveShadow = true;
+  body.add(torso);
+
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), coatMat);
+  chest.scale.set(0.9, 1.05, 0.8);
+  chest.position.set(0, 0.58, 0.38);
+  body.add(chest);
+
+  const headPivot = new THREE.Group();
+  headPivot.position.set(0, 0.83, 0.52);
+  body.add(headPivot);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 14), coatMat);
+  head.scale.set(0.94, 0.92, 1.02);
+  head.castShadow = true; headPivot.add(head);
+
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 12), darkMat);
+  muzzle.scale.set(0.9, 0.68, 1.15);
+  muzzle.position.set(0, -0.11, 0.29);
+  headPivot.add(muzzle);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), noseMat);
+  nose.position.set(0, -0.075, 0.45);
+  headPivot.add(nose);
+
+  for (const side of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), eyeMat);
+    eye.position.set(side * 0.19, 0.07, 0.27);
+    headPivot.add(eye);
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), darkMat);
+    ear.scale.set(0.62, 1.35, 0.48);
+    ear.position.set(side * 0.245, 0.27, -0.015);
+    ear.rotation.z = side * -0.28;
+    headPivot.add(ear);
+  }
+
+  const legPivots = [];
+  for (const x of [-0.29, 0.29]) {
+    for (const z of [-0.43, 0.39]) {
+      const pivot = new THREE.Group();
+      pivot.position.set(x, 0.48, z);
+      const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.34, 5, 10), coatMat);
+      upper.position.y = -0.19;
+      upper.castShadow = true;
+      pivot.add(upper);
+      const paw = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), darkMat);
+      paw.scale.set(1.0, 0.62, 1.25);
+      paw.position.set(0, -0.43, 0.055);
+      pivot.add(paw);
+      body.add(pivot);
+      legPivots.push(pivot);
+    }
+  }
+
+  const tailPivot = new THREE.Group();
+  tailPivot.position.set(0, 0.72, -0.62);
+  body.add(tailPivot);
+  const tailCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0, 0.12, -0.19),
+    new THREE.Vector3(0, 0.30, -0.34),
+    new THREE.Vector3(0, 0.28, -0.48)
+  ]);
+  const tail = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 12, 0.075, 8, false), coatMat);
+  tail.castShadow = true;
+  tailPivot.add(tail);
+
+  root.userData.parts = { isDog: true, body, headPivot, legPivots, tailPivot };
+  root.userData.defaultFace = 'smile';
+  root.userData.activeFace = 'smile';
+  return root;
+}
+
 function buildBodyRig(actorSpec = {}) {
   const spec = normalizeActorSpec(actorSpec);
   const { parts, finish, face, proportions, accessories } = spec;
@@ -433,13 +524,51 @@ function applyProceduralAnim(actor, animName, clockSec, movement = null) {
   const parts = actor?.userData?.parts;
   if (!parts) return;
 
+  const name = (animName || 'idle').toLowerCase();
+  const time = Math.max(0, Number(clockSec) || 0);
+  const fade = THREE.MathUtils.smoothstep(time, 0, 0.22);
+
+  if (parts.isDog) {
+    const { body, headPivot, legPivots, tailPivot } = parts;
+    body.position.y = 0;
+    body.rotation.set(0, 0, 0);
+    headPivot.rotation.set(0, 0, 0);
+    tailPivot.rotation.set(0, 0, 0);
+    const moving = name === 'walk' || name === 'run';
+    const running = name === 'run';
+    const distance = Math.max(0, Number(movement?.distance) || 0);
+    const progress = THREE.MathUtils.clamp(Number(movement?.progress) || 0, 0, 1);
+    const phase = movement && Number.isFinite(movement.distance)
+      ? distance * progress * (Math.PI * 2 / (running ? 1.05 : 1.35))
+      : time * (running ? 13 : 8);
+    if (moving) {
+      const power = movement ? THREE.MathUtils.smoothstep(progress, 0, 0.06) * (1 - THREE.MathUtils.smoothstep(progress, 0.94, 1)) : fade;
+      legPivots.forEach((pivot, index) => {
+        const offset = (index === 0 || index === 3) ? 0 : Math.PI;
+        pivot.rotation.x = Math.sin(phase + offset) * (running ? 0.78 : 0.48) * power;
+      });
+      body.position.y = Math.abs(Math.sin(phase * 2)) * (running ? 0.10 : 0.045) * power;
+      body.rotation.x = running ? 0.08 * power : 0.025 * power;
+      tailPivot.rotation.x = Math.sin(phase * 0.65) * 0.12;
+    } else if (name === 'jump') {
+      const lift = Math.max(0, Math.sin(time * 4.2)) * fade;
+      body.position.y = lift * 0.28;
+      legPivots.forEach((pivot, index) => { pivot.rotation.x = (index < 2 ? 0.35 : -0.35) * lift; });
+      tailPivot.rotation.x = 0.25;
+    } else {
+      legPivots.forEach(pivot => pivot.rotation.x = 0);
+      body.position.y = Math.sin(time * 2.0) * 0.008 * fade;
+      headPivot.rotation.x = Math.sin(time * 1.7) * 0.025 * fade;
+      tailPivot.rotation.x = Math.sin(time * 4.2) * 0.38;
+      tailPivot.rotation.y = Math.sin(time * 2.7) * 0.16;
+    }
+    return;
+  }
+
   const {
     body, leftArmPivot, rightArmPivot,
     leftLegPivot, rightLegPivot
   } = parts;
-
-  const name = (animName || 'idle').toLowerCase();
-  const time = Math.max(0, Number(clockSec) || 0);
 
   body.position.set(0, 0, 0);
   body.rotation.set(0, 0, 0);
@@ -447,8 +576,6 @@ function applyProceduralAnim(actor, animName, clockSec, movement = null) {
   rightArmPivot.rotation.set(0, 0, 0);
   leftLegPivot.rotation.set(0, 0, 0);
   rightLegPivot.rotation.set(0, 0, 0);
-
-  const fade = THREE.MathUtils.smoothstep(time, 0, 0.22);
 
   if (name === 'walk' || name === 'run') {
     const running = name === 'run';
@@ -742,7 +869,10 @@ export function createStoryEngine({
   function applyActors(actors = []) {
     (actors || []).forEach((a, i) => {
       const id = a.id || `actor_${i}`;
-      const rig = buildBodyRig(a);
+      const isDog = String(a.kind || '').toLowerCase() === 'dog'
+        || String(a.species || '').toLowerCase() === 'dog'
+        || String(a.body?.rigType || '').toLowerCase() === 'dog';
+      const rig = isDog ? buildDogRig(a) : buildBodyRig(a);
       rig.name = a.name || id;
       rig.userData.storyId = id;
       rig.userData.selectableRoot = true;
@@ -872,38 +1002,32 @@ export function createStoryEngine({
       const expression = act.expression || act.face;
       if (expression) setActorFace(actor, expression);
 
+      let targetHeading = startPose.rotY;
+      let hasHeadingTarget = false;
       if (Array.isArray(act.moveTo)) {
         const dx = act.moveTo[0] - startPose.x;
         const dz = act.moveTo[2] - startPose.z;
-        actor.userData.storyMove = {
-          distance: Math.hypot(dx, dz),
-          progress: actionT
-        };
+        const distance = Math.hypot(dx, dz);
+        actor.userData.storyMove = { distance, progress: actionT };
         actor.position.set(
           THREE.MathUtils.lerp(startPose.x, act.moveTo[0], actionT),
           THREE.MathUtils.lerp(startPose.y, act.moveTo[1], actionT),
           THREE.MathUtils.lerp(startPose.z, act.moveTo[2], actionT)
         );
-      }
-      if (Array.isArray(act.moveTo)) {
-        const dx = act.moveTo[0] - startPose.x;
-        const dz = act.moveTo[2] - startPose.z;
-
-        // While moving, face the direction of travel.
-        // turnTo is reserved for stationary turns.
-        if (Math.hypot(dx, dz) > 0.0001) {
-          const heading = Math.atan2(dx, dz);
-          const delta = Math.atan2(
-            Math.sin(heading - startPose.rotY),
-            Math.cos(heading - startPose.rotY)
-          );
-          actor.rotation.y = startPose.rotY + delta * actionT;
+        if (distance > 0.0001) {
+          targetHeading = Math.atan2(dx, dz);
+          hasHeadingTarget = true;
         }
-      } else if (typeof act.turnTo === 'number') {
-        // Rotate in place using the shortest angular direction.
+      }
+      // An explicit turnTo is honoured even when the same action also moves.
+      if (typeof act.turnTo === 'number' && Number.isFinite(act.turnTo)) {
+        targetHeading = act.turnTo;
+        hasHeadingTarget = true;
+      }
+      if (hasHeadingTarget) {
         const angleDelta = Math.atan2(
-          Math.sin(act.turnTo - startPose.rotY),
-          Math.cos(act.turnTo - startPose.rotY)
+          Math.sin(targetHeading - startPose.rotY),
+          Math.cos(targetHeading - startPose.rotY)
         );
         actor.rotation.y = startPose.rotY + angleDelta * actionT;
       }
@@ -922,7 +1046,7 @@ export function createStoryEngine({
         actor.userData.storyMove
       );
       const handPose = actor.userData.storyHandPose;
-      if (handPose) {
+      if (handPose && actor.userData.parts?.leftArmPivot && actor.userData.parts?.rightArmPivot) {
         const left = Array.isArray(handPose.left) ? handPose.left : [0, 0];
         const right = Array.isArray(handPose.right) ? handPose.right : [0, 0];
         const toRad = THREE.MathUtils.degToRad;
