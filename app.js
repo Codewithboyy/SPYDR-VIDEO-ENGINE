@@ -1560,7 +1560,7 @@ function updateExportCamera(t) {
 }
 
 function applyAnimation(t) {
-  const motionTime = motionTime * animationSpeed;
+  const motionTime = t * animationSpeed;
   const moving = currentAnimation === 'walk' || currentAnimation === 'run' || currentAnimation === 'sneak';
   const running = currentAnimation === 'run';
   const sneaking = currentAnimation === 'sneak';
