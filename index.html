@@ -267,7 +267,8 @@
         </label>
         <label>Export FPS
           <select id="exportFps">
-            <option value="30" selected>30 FPS</option>
+            <option value="60" selected>60 FPS · Maximum</option>
+            <option value="30">30 FPS</option>
             <option value="24">24 FPS</option>
           </select>
         </label>
@@ -820,7 +821,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
       const width = 1080;
       const height = Math.round(width * 16 / 9);
-      const fps = 30;
+      const fps = 60;
       const canvas = ctx.renderer.domElement;
       const viewport = document.querySelector('#viewport');
       const saved = {
