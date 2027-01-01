@@ -1456,6 +1456,8 @@ function getCaptionStyleConfig(style) {
   return styles[style] || styles.bar;
 }
 
+window.__SPYDR_CAPTION_STYLE_CONFIG__ = getCaptionStyleConfig;
+
 function syncCaptionUI() {
   const text = currentCaption.trim();
   captionOverlay.textContent = text;
@@ -1514,11 +1516,29 @@ function renderExportFrame() {
       compositeCtx.strokeText(text, exportW / 2, boxY + boxH / 2, maxW);
       compositeCtx.fillStyle = '#ffffff';
     } else if (captionStyle === 'minimal') {
-      compositeCtx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      compositeCtx.fillStyle = 'rgba(255, 255, 255, 0.96)';
       compositeCtx.fillRect(boxX, boxY, boxW, boxH);
       compositeCtx.fillStyle = '#0f172a';
+    } else if (captionStyle === 'glass') {
+      compositeCtx.fillStyle = 'rgba(15,23,42,0.72)';
+      compositeCtx.beginPath(); compositeCtx.roundRect(boxX, boxY, boxW, boxH, 14 * scale); compositeCtx.fill();
+      compositeCtx.strokeStyle = 'rgba(255,255,255,0.5)'; compositeCtx.lineWidth = 2 * scale; compositeCtx.stroke();
+      compositeCtx.fillStyle = '#ffffff';
+    } else if (captionStyle === 'gradient') {
+      const grad = compositeCtx.createLinearGradient(boxX, boxY, boxX + boxW, boxY);
+      grad.addColorStop(0, 'rgba(15,23,42,0.98)'); grad.addColorStop(1, 'rgba(30,64,175,0.96)');
+      compositeCtx.fillStyle = grad; compositeCtx.beginPath(); compositeCtx.roundRect(boxX, boxY, boxW, boxH, 8 * scale); compositeCtx.fill();
+      compositeCtx.fillStyle = '#ffffff';
+    } else if (captionStyle === 'yellow') {
+      compositeCtx.fillStyle = 'rgba(250,204,21,0.98)';
+      compositeCtx.fillRect(boxX, boxY, boxW, boxH);
+      compositeCtx.fillStyle = '#111827';
+    } else if (captionStyle === 'comic') {
+      compositeCtx.fillStyle = '#ffffff'; compositeCtx.strokeStyle = '#111827'; compositeCtx.lineWidth = 4 * scale;
+      compositeCtx.fillRect(boxX, boxY, boxW, boxH); compositeCtx.strokeRect(boxX, boxY, boxW, boxH);
+      compositeCtx.fillStyle = '#111827';
     } else {
-      compositeCtx.fillStyle = 'rgba(11, 16, 32, 0.78)';
+      compositeCtx.fillStyle = 'rgba(11, 16, 32, 0.96)';
       compositeCtx.fillRect(boxX, boxY, boxW, boxH);
       compositeCtx.fillStyle = '#f8fafc';
     }
