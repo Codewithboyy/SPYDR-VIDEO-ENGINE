@@ -566,7 +566,7 @@ window.addEventListener('DOMContentLoaded', () => {
       ctx2d.textAlign = 'center';
       ctx2d.textBaseline = 'middle';
 
-      const words = text.split(/\\s+/);
+      const words = text.split(/\s+/);
       const lines = [];
       let line = '';
       for (const word of words) {
@@ -937,6 +937,8 @@ window.addEventListener('DOMContentLoaded', () => {
         ctx.camera.updateProjectionMatrix();
         engine.seek(0);
         ctx.renderer.render(ctx.scene, ctx.camera);
+        captureContext.drawImage(sourceCanvas, 0, 0, width, height);
+        drawStoryExportCaption(captureContext, activeStoryCaption, width, height);
 
         stream = captureCanvas.captureStream(fps);
         if (file) {
