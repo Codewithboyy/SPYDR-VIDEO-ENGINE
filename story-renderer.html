@@ -136,7 +136,7 @@ async function exportReel(){
  const width=1080,height=1920,fps=60,sourceCanvas=renderer.domElement;
  const captureCanvas=document.createElement('canvas');captureCanvas.width=width;captureCanvas.height=height;
  const captureContext=captureCanvas.getContext('2d',{alpha:false});
- const saved={width:sourceCanvas.width,height:sourceCanvas.height,pixelRatio:renderer.getPixelRatio(),aspect:camera.aspect,fov:camera.fov,position:camera.position.clone(),quaternion:camera.quaternion.clone(),up:camera.up.clone()};
+ const saved={size:renderer.getSize(new THREE.Vector2()),pixelRatio:renderer.getPixelRatio(),aspect:camera.aspect,fov:camera.fov,position:camera.position.clone(),quaternion:camera.quaternion.clone(),up:camera.up.clone()};
  let stream=null,audioContext=null,audio=null,audioUrl=null,localRecorder=null;
  const chunks=[];
  exporting=true;cancelRequested=false;playing=false;engine.stop();
@@ -197,7 +197,7 @@ async function exportReel(){
   if(audio)audio.pause();if(audioUrl)URL.revokeObjectURL(audioUrl);
   if(audioContext)await audioContext.close().catch(()=>{});
   stream?.getTracks().forEach(track=>track.stop());
-  renderer.setPixelRatio(saved.pixelRatio);renderer.setSize(saved.width,saved.height,false);
+  renderer.setPixelRatio(saved.pixelRatio);renderer.setSize(saved.size.x,saved.size.y,false);
   camera.aspect=saved.aspect;camera.fov=saved.fov;camera.position.copy(saved.position);camera.quaternion.copy(saved.quaternion);camera.up.copy(saved.up);camera.updateProjectionMatrix();
   if(currentStoryData)await loadStory(currentStoryData).catch(()=>{});
   scrub.value='0';engine.seek(0);renderer.render(scene,camera);
@@ -223,7 +223,7 @@ function frame(now){
   if(t>=totalDuration){scrub.value=String(totalDuration);playing=false;engine.stop();playBtn.textContent='▶ Play';}
   else scrub.value=String(t);
  }
- renderer.render(scene,camera);
+ if(!exporting)renderer.render(scene,camera);
 }
 requestAnimationFrame(frame);
 loadDefault().catch(e=>{statusEl.textContent='Story load failed: '+e.message;});
